@@ -1,6 +1,7 @@
 """Django settings for BDeal multi-vendor e-commerce marketplace."""
 
 import os
+import sys
 from decimal import Decimal
 from pathlib import Path
 
@@ -26,6 +27,17 @@ ALLOWED_HOSTS = [
     h.strip()
     for h in os.getenv("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1").split(",")
     if h.strip()
+]
+if os.getenv("VERCEL"):
+    ALLOWED_HOSTS.extend([".vercel.app", "bddeal.vercel.app"])
+    vercel_url = os.getenv("VERCEL_URL", "").strip()
+    if vercel_url:
+        ALLOWED_HOSTS.append(vercel_url)
+
+CSRF_TRUSTED_ORIGINS = [
+    o.strip()
+    for o in os.getenv("CSRF_TRUSTED_ORIGINS", "https://*.vercel.app").split(",")
+    if o.strip()
 ]
 
 INSTALLED_APPS = [
@@ -78,6 +90,8 @@ ASGI_APPLICATION = "config.asgi.application"
 
 # Database configuration: PostgreSQL on NeonDB via DATABASE_URL
 DATABASE_URL = os.getenv("DATABASE_URL", "").strip()
+if "pytest" in sys.modules:
+    DATABASE_URL = os.getenv("TEST_DATABASE_URL", "").strip()
 if DATABASE_URL:
     DATABASES = {
         "default": dj_database_url.parse(
@@ -123,7 +137,10 @@ STATICFILES_DIRS = [BASE_DIR / "static"]
 STATIC_ROOT = BASE_DIR / "staticfiles"
 
 MEDIA_URL = os.getenv("MEDIA_URL", "/media/")
-MEDIA_ROOT = BASE_DIR / os.getenv("MEDIA_ROOT", "media")
+if os.getenv("VERCEL") and not os.getenv("MEDIA_ROOT"):
+    MEDIA_ROOT = Path("/tmp/media")
+else:
+    MEDIA_ROOT = BASE_DIR / os.getenv("MEDIA_ROOT", "media")
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
@@ -142,12 +159,13 @@ EMAIL_BACKEND = os.getenv("EMAIL_BACKEND", "django.core.mail.backends.console.Em
 DEFAULT_FROM_EMAIL = os.getenv("DEFAULT_FROM_EMAIL", "noreply@bdeal.local")
 
 # Security defaults
+SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 SESSION_COOKIE_HTTPONLY = True
 CSRF_COOKIE_HTTPONLY = False
 SESSION_COOKIE_SAMESITE = "Lax"
 CSRF_COOKIE_SAMESITE = "Lax"
 if not DEBUG:
-    SECURE_SSL_REDIRECT = _env_bool("SECURE_SSL_REDIRECT", True)
+    SECURE_SSL_REDIRECT = _env_bool("SECURE_SSL_REDIRECT", not os.getenv("VERCEL"))
     SESSION_COOKIE_SECURE = True
     CSRF_COOKIE_SECURE = True
     SECURE_HSTS_SECONDS = 31536000

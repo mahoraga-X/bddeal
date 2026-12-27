@@ -18,10 +18,9 @@ htmlcov/
 *.sqlite3
 *.db
 
-# Media uploads & compiled static output
+# Media uploads & collected static output
 media/
 staticfiles/
-static/css/app.css
 tools/
 
 # OS & IDE
