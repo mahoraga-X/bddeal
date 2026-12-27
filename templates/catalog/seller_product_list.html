@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% load bdeal_extras %}
+{% block title %}Seller Products — BDeal{% endblock %}
+
+{% block content %}
+<div class="flex flex-col gap-gutter-lg">
+  <div class="flex flex-wrap items-center justify-between gap-4">
+    <div>
+      <h1 class="font-headline text-headline-lg">Manage Products</h1>
+      <p class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">{{ seller.store_name }}</p>
+    </div>
+    <div class="flex items-center gap-2">
+      <a href="{% url 'analytics:seller_dashboard' %}" class="px-4 py-2 rounded border border-light-outline-variant dark:border-dark-outline-variant font-label text-label-md">Dashboard</a>
+      <a href="{% url 'catalog:seller_product_create' %}" class="px-4 py-2 rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-md">+ New Product</a>
+    </div>
+  </div>
+
+  {% if products %}
+    <div class="rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant/60 dark:border-dark-outline-variant/60 overflow-x-auto">
+      <table class="w-full text-left text-body-sm">
+        <thead class="border-b border-light-outline-variant/60 dark:border-dark-outline-variant/60">
+          <tr>
+            <th class="p-3">Product</th>
+            <th class="p-3">Marketplaces</th>
+            <th class="p-3">Price</th>
+            <th class="p-3">Available Stock</th>
+            <th class="p-3">Status</th>
+            <th class="p-3">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for p in products %}
+            <tr class="border-b border-light-outline-variant/30 dark:border-dark-outline-variant/30">
+              <td class="p-3 font-label"><a href="{% url 'catalog:product_detail' p.slug %}" class="hover:underline">{{ p.title }}</a></td>
+              <td class="p-3">
+                {% if p.is_normal %}<span class="px-2 py-0.5 rounded bg-light-surface-container-low dark:bg-dark-surface-container text-label-sm">Normal</span>{% endif %}
+                {% if p.is_student %}<span class="px-2 py-0.5 rounded bg-light-surface-variant dark:bg-dark-surface-variant text-label-sm">Student</span>{% endif %}
+                {% if p.is_secondhand %}<span class="px-2 py-0.5 rounded bg-light-tertiary/15 text-label-sm">2nd Hand</span>{% endif %}
+              </td>
+              <td class="p-3 tabular-nums">{{ p.price|bdt }}</td>
+              <td class="p-3 tabular-nums">{{ p.available_stock_count }}</td>
+              <td class="p-3">{{ p.get_status_display }}</td>
+              <td class="p-3 flex flex-wrap gap-2">
+                <a href="{% url 'catalog:seller_product_edit' p.id %}" class="text-light-primary dark:text-dark-primary hover:underline font-label">Edit</a>
+                <form action="{% url 'catalog:seller_product_status' p.id %}" method="post">
+                  {% csrf_token %}
+                  {% if p.status == 'published' %}
+                    <input type="hidden" name="status" value="unpublished">
+                    <button type="submit" class="text-light-secondary dark:text-dark-secondary hover:underline font-label">Unpublish</button>
+                  {% else %}
+                    <input type="hidden" name="status" value="published">
+                    <button type="submit" class="text-success hover:underline font-label">Publish</button>
+                  {% endif %}
+                </form>
+                <form action="{% url 'catalog:seller_product_status' p.id %}" method="post">
+                  {% csrf_token %}
+                  <input type="hidden" name="status" value="archived">
+                  <button type="submit" class="text-light-error dark:text-dark-error hover:underline font-label">Archive</button>
+                </form>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    {% include "components/empty_state.html" with icon="inventory_2" title="No listings yet" message="Create your first product listing to start selling." action_url="/seller/products/new/" action_label="Create Product" %}
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,31 @@
+<footer class="border-t border-light-outline-variant/60 dark:border-dark-outline-variant/60 bg-light-surface-container-lowest dark:bg-dark-surface-container-low mt-auto pb-20 md:pb-0">
+  <div class="max-w-7xl mx-auto px-gutter-md md:px-page-margin py-gutter-xl grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-gutter-lg">
+    <div class="flex flex-col gap-gutter-sm">
+      <div class="flex items-center gap-gutter-sm">
+        <span class="w-8 h-8 rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary flex items-center justify-center font-headline text-title-md">B</span>
+        <span class="font-headline text-title-lg">BDeal</span>
+      </div>
+      <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Integrated multi-vendor, student, and second-hand marketplace with transparent pricing history and AI-assisted product discovery.</p>
+    </div>
+    <div class="flex flex-col gap-1.5">
+      <h3 class="font-label text-label-md text-light-on-surface dark:text-dark-on-surface">Marketplaces</h3>
+      <a href="{% url 'catalog:product_list' %}" class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant hover:underline">Normal Marketplace</a>
+      <a href="{% url 'catalog:student_marketplace' %}" class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant hover:underline">Student Marketplace</a>
+      <a href="{% url 'catalog:secondhand_marketplace' %}" class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant hover:underline">Second-Hand Marketplace</a>
+      <a href="{% url 'messaging:wanted_board' %}" class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant hover:underline">Wanted Board</a>
+    </div>
+    <div class="flex flex-col gap-1.5">
+      <h3 class="font-label text-label-md text-light-on-surface dark:text-dark-on-surface">Shopping Tools</h3>
+      <a href="{% url 'assistant:chat' %}" class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant hover:underline">AI Shopping Assistant</a>
+      <a href="{% url 'orders:wishlist' %}" class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant hover:underline">Wishlist</a>
+      <a href="{% url 'orders:compare' %}" class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant hover:underline">Compare Products</a>
+      <a href="{% url 'catalog:deals' %}" class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant hover:underline">Flash Deals</a>
+    </div>
+    <div class="flex flex-col gap-1.5">
+      <h3 class="font-label text-label-md text-light-on-surface dark:text-dark-on-surface">Sell on BDeal</h3>
+      <a href="{% url 'accounts:register_seller' %}" class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant hover:underline">Apply as a Seller</a>
+      <a href="{% url 'analytics:seller_dashboard' %}" class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant hover:underline">Seller Dashboard</a>
+      <a href="{% url 'analytics:seller_inventory' %}" class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant hover:underline">Inventory Management</a>
+    </div>
+  </div>
+</footer>

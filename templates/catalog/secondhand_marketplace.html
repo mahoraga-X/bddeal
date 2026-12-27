@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}BDeal — Second-Hand Marketplace{% endblock %}
+
+{% block content %}
+<section class="rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant/60 dark:border-dark-outline-variant/60 p-gutter-lg md:p-gutter-xl flex flex-wrap items-center justify-between gap-gutter-md">
+  <div class="flex flex-col gap-2 max-w-2xl">
+    <span class="inline-flex self-start items-center gap-1.5 px-3 py-1 rounded-full bg-light-tertiary/10 dark:bg-dark-tertiary/15 text-light-tertiary dark:text-dark-tertiary font-label text-label-sm">
+      <span class="material-symbols-outlined text-[16px]" aria-hidden="true">recycling</span>
+      <span>Second-Hand Marketplace</span>
+    </span>
+    <h1 class="font-headline text-display-lg-mobile md:text-display-lg">Pre-owned items from community members</h1>
+    <p class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">Browse second-hand items, negotiate offers directly with sellers in chat, or relist delivered purchases.</p>
+  </div>
+  <a href="{% url 'orders:order_list' %}" class="px-4 py-2.5 rounded border border-light-outline-variant dark:border-dark-outline-variant font-label text-label-md hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container">Relist a Delivered Item</a>
+</section>
+
+<form method="get" class="flex flex-wrap items-center gap-2">
+  <input type="search" name="q" value="{{ filters.q }}" placeholder="Search second-hand items..." class="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container px-3 py-2 text-body-sm">
+  <select name="category" class="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container px-3 py-2 text-body-sm">
+    <option value="">All Categories</option>
+    {% for cat in categories %}
+      <option value="{{ cat.slug }}" {% if filters.category == cat.slug %}selected{% endif %}>{{ cat.name }}</option>
+    {% endfor %}
+  </select>
+  <button type="submit" class="px-4 py-2 rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-md">Filter</button>
+</form>
+
+{% if page_obj.object_list %}
+  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-gutter-lg items-stretch">
+    {% for product in page_obj.object_list %}
+      {% include "components/product_card.html" with product=product %}
+    {% endfor %}
+  </div>
+  {% include "components/pagination.html" with page_obj=page_obj query_string=query_string %}
+{% else %}
+  {% include "components/empty_state.html" with icon="recycling" title="No second-hand listings yet" message="Delivered BDeal purchases can be relisted directly from your Order History." %}
+{% endif %}
+{% endblock %}

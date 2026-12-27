@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Flash Deals — BDeal{% endblock %}
+
+{% block content %}
+<div class="flex flex-col gap-gutter-lg">
+  <div>
+    <h1 class="font-headline text-headline-lg">Active Flash Deals</h1>
+    <p class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">Server-validated time-limited discounts currently active.</p>
+  </div>
+  {% if flash_products %}
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-gutter-lg items-stretch">
+      {% for product in flash_products %}
+        {% include "components/product_card.html" with product=product %}
+      {% endfor %}
+    </div>
+  {% else %}
+    {% include "components/empty_state.html" with icon="local_offer" title="No flash sales running right now" message="Browse our full catalog or ask the AI Smart Deal Finder for markdowns." action_url="/products/" action_label="Browse Products" %}
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}{{ seller.store_name }} — BDeal{% endblock %}
+
+{% block content %}
+<div class="flex flex-col gap-gutter-lg">
+  <section class="rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant/60 dark:border-dark-outline-variant/60 p-gutter-lg flex flex-wrap items-center justify-between gap-4">
+    <div>
+      <h1 class="font-headline text-headline-lg">{{ seller.store_name }}</h1>
+      <p class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">{{ seller.description|default:"Verified BDeal Seller" }}</p>
+    </div>
+    <div class="rounded-md bg-light-surface-container-low dark:bg-dark-surface-container p-4 text-body-sm">
+      {% if trust_card.enough_data %}
+        <p><strong>On-time shipping:</strong> {{ trust_card.on_time_rate }}% · <strong>Cancellation:</strong> {{ trust_card.cancellation_rate }}% · <strong>Response:</strong> {{ trust_card.avg_response_hours }}h</p>
+      {% else %}
+        <p><strong>Seller Trust Card:</strong> Not enough data (&lt; 5 orders)</p>
+      {% endif %}
+    </div>
+  </section>
+
+  {% if products %}
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-gutter-lg items-stretch">
+      {% for product in products %}
+        {% include "components/product_card.html" with product=product %}
+      {% endfor %}
+    </div>
+  {% else %}
+    {% include "components/empty_state.html" with icon="storefront" title="No active products" message="This seller currently has no published listings." %}
+  {% endif %}
+</div>
+{% endblock %}

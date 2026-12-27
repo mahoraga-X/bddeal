@@ -1,0 +1,10 @@
+<div class="rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant/60 dark:border-dark-outline-variant/60 p-gutter-xl text-center flex flex-col items-center gap-gutter-md">
+  <span class="w-14 h-14 rounded-full bg-light-surface-container-low dark:bg-dark-surface-container flex items-center justify-center text-light-primary dark:text-dark-primary">
+    <span class="material-symbols-outlined text-[28px]" aria-hidden="true">{{ icon|default:"search_off" }}</span>
+  </span>
+  <h2 class="font-headline text-headline-sm">{{ title|default:"Nothing found" }}</h2>
+  <p class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant max-w-md">{{ message|default:"Try adjusting your filters or search criteria." }}</p>
+  {% if action_url and action_label %}
+    <a href="{{ action_url }}" class="px-5 py-2.5 rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-lg">{{ action_label }}</a>
+  {% endif %}
+</div>

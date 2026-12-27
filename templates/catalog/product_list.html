@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% block title %}Browse Marketplace — BDeal{% endblock %}
+
+{% block content %}
+<div class="flex flex-col gap-gutter-lg">
+  <div class="flex flex-wrap items-end justify-between gap-4">
+    <div>
+      <h1 class="font-headline text-headline-lg">Browse Marketplace</h1>
+      <p class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">Filter by category, price range, rating, availability, or seller.</p>
+    </div>
+    <a href="{% url 'orders:compare' %}" class="inline-flex items-center gap-1.5 px-4 py-2 rounded border border-light-outline-variant dark:border-dark-outline-variant font-label text-label-md hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container">
+      <span class="material-symbols-outlined text-[18px]" aria-hidden="true">compare_arrows</span>
+      <span>Compare Selected</span>
+    </a>
+  </div>
+
+  <!-- Filter & Sort Bar -->
+  <form method="get" class="rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant/60 dark:border-dark-outline-variant/60 p-gutter-md grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 items-end">
+    <label class="flex flex-col gap-1 lg:col-span-2">
+      <span class="font-label text-label-sm">Search</span>
+      <input type="search" name="q" value="{{ filters.q }}" placeholder="Product, attribute, or seller..." class="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container px-3 py-2 text-body-sm">
+    </label>
+    <label class="flex flex-col gap-1">
+      <span class="font-label text-label-sm">Category</span>
+      <select name="category" class="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container px-3 py-2 text-body-sm">
+        <option value="">All Categories</option>
+        {% for cat in categories %}
+          <option value="{{ cat.slug }}" {% if filters.category == cat.slug %}selected{% endif %}>{{ cat.name }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label class="flex flex-col gap-1">
+      <span class="font-label text-label-sm">Min / Max Price ({{ bdeal_currency_symbol }})</span>
+      <div class="flex gap-1.5">
+        <input type="number" step="0.01" name="min_price" value="{{ filters.min_price }}" placeholder="Min" class="w-1/2 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container px-2 py-2 text-body-sm">
+        <input type="number" step="0.01" name="max_price" value="{{ filters.max_price }}" placeholder="Max" class="w-1/2 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container px-2 py-2 text-body-sm">
+      </div>
+    </label>
+    <label class="flex flex-col gap-1">
+      <span class="font-label text-label-sm">Sort</span>
+      <select name="sort" class="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container px-3 py-2 text-body-sm">
+        <option value="newest" {% if filters.sort == 'newest' %}selected{% endif %}>Newest</option>
+        <option value="price_asc" {% if filters.sort == 'price_asc' %}selected{% endif %}>Price: Low to High</option>
+        <option value="price_desc" {% if filters.sort == 'price_desc' %}selected{% endif %}>Price: High to Low</option>
+        <option value="rating" {% if filters.sort == 'rating' %}selected{% endif %}>Highest Rated</option>
+        <option value="popular" {% if filters.sort == 'popular' %}selected{% endif %}>Most Popular</option>
+      </select>
+    </label>
+    <div class="flex items-center justify-between gap-2">
+      <label class="inline-flex items-center gap-1.5 text-body-sm">
+        <input type="checkbox" name="in_stock" value="1" {% if filters.in_stock %}checked{% endif %} class="rounded text-light-primary">
+        <span>In stock</span>
+      </label>
+      <button type="submit" class="px-4 py-2 rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-md">Apply</button>
+    </div>
+  </form>
+
+  {% if page_obj.object_list %}
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-gutter-lg items-stretch">
+      {% for product in page_obj.object_list %}
+        {% include "components/product_card.html" with product=product %}
+      {% endfor %}
+    </div>
+    {% include "components/pagination.html" with page_obj=page_obj query_string=query_string %}
+  {% else %}
+    {% include "components/empty_state.html" with icon="search_off" title="No products match your filters" message="Try clearing some filters or ask the AI Shopping Assistant." action_url=request.path action_label="Reset Filters" %}
+  {% endif %}
+</div>
+{% endblock %}

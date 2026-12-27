@@ -1,0 +1,25 @@
+<nav aria-label="Mobile Navigation" class="md:hidden fixed bottom-0 inset-x-0 z-40 bg-light-surface-container-lowest dark:bg-dark-surface-container-low border-t border-light-outline-variant/60 dark:border-dark-outline-variant/60 px-2 py-2 flex items-center justify-around">
+  <a href="{% url 'catalog:home' %}" class="flex flex-col items-center gap-0.5 {% if active_nav == 'home' or active_nav == 'shop' %}text-light-primary dark:text-dark-primary{% else %}text-light-on-surface-variant dark:text-dark-on-surface-variant{% endif %}">
+    <span class="material-symbols-outlined text-[22px]" aria-hidden="true">home</span>
+    <span class="font-label text-label-sm">Home</span>
+  </a>
+  <a href="{% url 'catalog:student_marketplace' %}" class="flex flex-col items-center gap-0.5 {% if active_nav == 'student' %}text-light-primary dark:text-dark-primary{% else %}text-light-on-surface-variant dark:text-dark-on-surface-variant{% endif %}">
+    <span class="material-symbols-outlined text-[22px]" aria-hidden="true">school</span>
+    <span class="font-label text-label-sm">Student</span>
+  </a>
+  <a href="{% url 'catalog:secondhand_marketplace' %}" class="flex flex-col items-center gap-0.5 {% if active_nav == 'secondhand' %}text-light-primary dark:text-dark-primary{% else %}text-light-on-surface-variant dark:text-dark-on-surface-variant{% endif %}">
+    <span class="material-symbols-outlined text-[22px]" aria-hidden="true">recycling</span>
+    <span class="font-label text-label-sm">2nd Hand</span>
+  </a>
+  <a href="{% url 'orders:cart_detail' %}" class="relative flex flex-col items-center gap-0.5 {% if active_nav == 'cart' %}text-light-primary dark:text-dark-primary{% else %}text-light-on-surface-variant dark:text-dark-on-surface-variant{% endif %}">
+    <span class="material-symbols-outlined text-[22px]" aria-hidden="true">shopping_bag</span>
+    <span class="font-label text-label-sm">Cart</span>
+    {% if header_cart_count > 0 %}
+      <span class="absolute -top-1 right-0 min-w-[16px] h-4 px-1 rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-[10px] flex items-center justify-center tabular-nums">{{ header_cart_count }}</span>
+    {% endif %}
+  </a>
+  <a href="{% if user.is_authenticated %}{% url 'accounts:profile' %}{% else %}{% url 'accounts:login' %}{% endif %}" class="flex flex-col items-center gap-0.5 {% if active_nav == 'profile' %}text-light-primary dark:text-dark-primary{% else %}text-light-on-surface-variant dark:text-dark-on-surface-variant{% endif %}">
+    <span class="material-symbols-outlined text-[22px]" aria-hidden="true">person</span>
+    <span class="font-label text-label-sm">Profile</span>
+  </a>
+</nav>

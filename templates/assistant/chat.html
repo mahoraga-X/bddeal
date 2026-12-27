@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+{% load bdeal_extras %}
+{% block title %}AI Shopping Assistant — BDeal{% endblock %}
+
+{% block content %}
+<div class="flex flex-col gap-gutter-lg">
+  <section class="rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant/60 dark:border-dark-outline-variant/60 p-gutter-lg flex flex-col gap-4">
+    <div class="flex items-center gap-2">
+      <span class="w-9 h-9 rounded-full bg-light-surface-variant dark:bg-dark-surface-variant text-light-primary dark:text-dark-primary flex items-center justify-center">
+        <span class="material-symbols-outlined" aria-hidden="true">auto_awesome</span>
+      </span>
+      <div>
+        <h1 class="font-headline text-headline-md">BDeal AI Shopping Assistant</h1>
+        <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Grounded strictly in live marketplace inventory, real prices, and your own orders.</p>
+      </div>
+    </div>
+
+    <form method="post" class="flex flex-col sm:flex-row gap-2">
+      {% csrf_token %}
+      <input type="text" name="q" value="{{ query }}" required placeholder="e.g. 'Set up my hostel room under ৳5,000' or 'Compare linen overshirt and laptop stand'" class="flex-1 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container px-4 py-2.5 text-body-md">
+      <button type="submit" class="px-6 py-2.5 rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-lg hover:bg-light-primary-container">Ask Assistant</button>
+    </form>
+
+    <div class="flex flex-wrap gap-2 text-xs">
+      <a href="?q=Set+up+my+hostel+room+under+5000" class="px-3 py-1 rounded-full border border-light-outline-variant dark:border-dark-outline-variant hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container">Hostel bundle under ৳5,000</a>
+      <a href="?q=Find+smart+deals" class="px-3 py-1 rounded-full border border-light-outline-variant dark:border-dark-outline-variant hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container">Smart Deal Finder</a>
+      <a href="?q=Compare+linen+and+laptop+stand" class="px-3 py-1 rounded-full border border-light-outline-variant dark:border-dark-outline-variant hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container">Compare products</a>
+      {% if user.is_authenticated %}
+        <a href="?q=Track+my+order" class="px-3 py-1 rounded-full border border-light-outline-variant dark:border-dark-outline-variant hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container">Track my orders</a>
+      {% endif %}
+    </div>
+  </section>
+
+  {% if cx.price_drops or cx.abandoned_cart_items %}
+    <section class="grid grid-cols-1 md:grid-cols-2 gap-4">
+      {% if cx.price_drops %}
+        <div class="rounded-lg bg-success-container text-on-success-container p-4 flex flex-col gap-2">
+          <h2 class="font-headline text-title-md">Wishlist Price Drops</h2>
+          {% for d in cx.price_drops %}
+            <a href="{% url 'catalog:product_detail' d.product.slug %}" class="text-body-sm underline">{{ d.product.title }}: {{ d.old_price|bdt }} → {{ d.new_price|bdt }}</a>
+          {% endfor %}
+        </div>
+      {% endif %}
+      {% if cx.abandoned_cart_items %}
+        <div class="rounded-lg bg-warning-container text-on-warning-container p-4 flex flex-col gap-2">
+          <h2 class="font-headline text-title-md">Items Waiting in Your Cart</h2>
+          <p class="text-body-sm">You have {{ cx.abandoned_cart_items|length }} item(s) saved in your cart. <a href="{% url 'orders:cart_detail' %}" class="underline font-label">Review Cart →</a></p>
+        </div>
+      {% endif %}
+    </section>
+  {% endif %}
+
+  {% if result %}
+    <section class="rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant/60 dark:border-dark-outline-variant/60 p-gutter-lg flex flex-col gap-4">
+      <p class="font-headline text-title-lg">{{ result.reply }}</p>
+      {% if result.follow_up %}
+        <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">{{ result.follow_up }}</p>
+      {% endif %}
+
+      {% if result.bundle_total is not None %}
+        <div class="px-4 py-2 rounded bg-light-surface-variant/50 dark:bg-dark-surface-variant/50 font-label text-label-md">
+          Server-verified bundle total: <span class="tabular-nums">{{ result.bundle_total|bdt }}</span>
+        </div>
+      {% endif %}
+
+      {% if result.compare_mode and result.products %}
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-body-sm">
+            <thead><tr class="border-b border-light-outline-variant/60"><th class="p-2">Product</th><th class="p-2">Price</th><th class="p-2">Seller</th><th class="p-2">Rating</th><th class="p-2">Stock</th></tr></thead>
+            <tbody>
+              {% for p in result.products %}
+                <tr class="border-b border-light-outline-variant/30">
+                  <td class="p-2 font-label"><a href="{% url 'catalog:product_detail' p.slug %}" class="text-light-primary dark:text-dark-primary underline">{{ p.title }}</a></td>
+                  <td class="p-2 tabular-nums">{{ p.effective_price|bdt }}</td>
+                  <td class="p-2">{{ p.seller.store_name }}</td>
+                  <td class="p-2 tabular-nums">{{ p.rating_avg }}</td>
+                  <td class="p-2 tabular-nums">{{ p.available_stock_count }}</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% elif result.products %}
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-gutter-lg">
+          {% for product in result.products %}
+            {% include "components/product_card.html" with product=product %}
+          {% endfor %}
+        </div>
+      {% endif %}
+
+      {% if result.orders %}
+        <div class="flex flex-col gap-2">
+          {% for o in result.orders %}
+            <div class="rounded border border-light-outline-variant/50 dark:border-dark-outline-variant/50 p-3 text-body-sm flex justify-between">
+              <span><strong>{{ o.order_number }}</strong> · {{ o.get_payment_status_display }}</span>
+              <span class="tabular-nums">{{ o.total_amount|bdt }}</span>
+            </div>
+          {% endfor %}
+        </div>
+      {% endif %}
+    </section>
+  {% endif %}
+</div>
+{% endblock %}

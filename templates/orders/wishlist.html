@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% load bdeal_extras %}
+{% block title %}My Wishlist — BDeal{% endblock %}
+
+{% block content %}
+<div class="flex flex-col gap-gutter-lg">
+  <h1 class="font-headline text-headline-lg">Saved Wishlist</h1>
+  {% if wishlist_items %}
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-gutter-lg">
+      {% for item in wishlist_items %}
+        <div class="flex flex-col gap-2">
+          {% include "components/product_card.html" with product=item.product %}
+          <div class="flex items-center justify-between px-2 text-body-sm">
+            <span>Added at: {{ item.price_when_added|bdt }}</span>
+            {% if item.product.effective_price < item.price_when_added %}
+              <span class="px-2 py-0.5 rounded-full bg-success-container text-on-success-container font-label text-label-sm">Price Dropped!</span>
+            {% endif %}
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  {% else %}
+    {% include "components/empty_state.html" with icon="favorite" title="Your wishlist is empty" message="Save products to track price drops and buy later." action_url="/products/" action_label="Explore Products" %}
+  {% endif %}
+</div>
+{% endblock %}

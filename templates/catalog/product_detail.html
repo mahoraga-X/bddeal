@@ -1,0 +1,265 @@
+{% extends "base.html" %}
+{% load bdeal_extras %}
+{% block title %}{{ product.title }} — BDeal{% endblock %}
+
+{% block content %}
+<div class="flex flex-col gap-gutter-xl">
+  <!-- Breadcrumb -->
+  <nav aria-label="Breadcrumb" class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant flex items-center gap-2">
+    <a href="{% url 'catalog:home' %}" class="hover:underline">Home</a>
+    <span>/</span>
+    <a href="{% url 'catalog:product_list' %}?category={{ product.category.slug }}" class="hover:underline">{{ product.category.name }}</a>
+    <span>/</span>
+    <span class="text-light-on-surface dark:text-dark-on-surface">{{ product.title }}</span>
+  </nav>
+
+  <!-- Main Product Grid -->
+  <section class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl">
+    <!-- Image Gallery -->
+    <div class="lg:col-span-6 flex flex-col gap-3">
+      <div class="aspect-square rounded-lg overflow-hidden bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant/60 dark:border-dark-outline-variant/60 flex items-center justify-center">
+        {% if product.primary_image_url %}
+          <img src="{{ product.primary_image_url }}" alt="{{ product.title }}" class="w-full h-full object-cover">
+        {% else %}
+          <div class="flex flex-col items-center gap-2 text-light-on-surface-variant dark:text-dark-on-surface-variant">
+            <span class="material-symbols-outlined text-[64px]" aria-hidden="true">inventory_2</span>
+            <span class="font-label text-label-md">{{ product.category.name }}</span>
+          </div>
+        {% endif %}
+      </div>
+      {% if images|length > 1 %}
+        <div class="grid grid-cols-4 gap-2">
+          {% for img in images %}
+            <img src="{{ img.image.url }}" alt="{{ img.alt_text|default:product.title }}" class="aspect-square rounded object-cover border border-light-outline-variant/60 dark:border-dark-outline-variant/60">
+          {% endfor %}
+        </div>
+      {% endif %}
+    </div>
+
+    <!-- Purchase & Seller Info -->
+    <div class="lg:col-span-6 flex flex-col gap-gutter-md">
+      <div class="flex flex-wrap items-center gap-2">
+        {% if product.is_student %}
+          <span class="px-2.5 py-0.5 rounded-full bg-light-surface-variant dark:bg-dark-surface-variant font-label text-label-sm">Student Marketplace</span>
+        {% endif %}
+        {% if product.is_secondhand %}
+          <span class="px-2.5 py-0.5 rounded-full bg-light-tertiary-container text-light-on-tertiary-container font-label text-label-sm">Second-Hand</span>
+        {% endif %}
+        {% if product.relisted_from_order_item %}
+          <span class="px-2.5 py-0.5 rounded-full bg-success-container text-on-success-container font-label text-label-sm">Bought on BDeal</span>
+        {% endif %}
+      </div>
+
+      <h1 class="font-headline text-headline-lg">{{ product.title }}</h1>
+
+      <div class="flex flex-wrap items-center gap-4 text-body-md">
+        <span class="inline-flex items-center gap-1 text-light-secondary dark:text-dark-secondary font-label">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">star</span>
+          <span class="tabular-nums">{{ product.rating_avg }} ({{ product.review_count }} reviews)</span>
+        </span>
+        <span class="text-light-on-surface-variant dark:text-dark-on-surface-variant">
+          Sold by <a href="{% url 'catalog:seller_storefront' product.seller.slug %}" class="font-label text-light-primary dark:text-dark-primary hover:underline">{{ product.seller.store_name }}</a>
+        </span>
+      </div>
+
+      <div class="flex items-baseline gap-3">
+        <span class="font-headline text-display-lg-mobile text-light-primary dark:text-dark-primary tabular-nums">{{ product.effective_price|bdt }}</span>
+        {% if product.previous_higher_price %}
+          <span class="font-body text-body-lg text-light-on-surface-variant dark:text-dark-on-surface-variant line-through tabular-nums">{{ product.previous_higher_price|bdt }}</span>
+        {% endif %}
+      </div>
+
+      <p class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">{{ product.description }}</p>
+
+      {% if product.attributes %}
+        <div class="rounded-md bg-light-surface-container-low dark:bg-dark-surface-container p-4 grid grid-cols-2 gap-2 text-body-sm">
+          {% for k, v in product.attributes.items %}
+            <div>
+              <span class="text-light-on-surface-variant dark:text-dark-on-surface-variant capitalize">{{ k }}:</span>
+              <span class="font-label ml-1">{{ v }}</span>
+            </div>
+          {% endfor %}
+        </div>
+      {% endif %}
+
+      <div class="flex items-center gap-2 font-label text-label-md">
+        {% if product.available_stock_count > 0 %}
+          <span class="px-3 py-1 rounded-full bg-success-container text-on-success-container">In Stock ({{ product.available_stock_count }} available)</span>
+        {% else %}
+          <span class="px-3 py-1 rounded-full bg-light-error-container dark:bg-dark-error-container text-light-on-error-container dark:text-dark-on-error-container">Sold Out / Reserved</span>
+        {% endif %}
+        {% if product.campus_zone %}
+          <span class="px-3 py-1 rounded-full bg-light-surface-container-low dark:bg-dark-surface-container">Zone: {{ product.campus_zone }}</span>
+        {% endif %}
+      </div>
+
+      <!-- Actions -->
+      <div class="flex flex-wrap items-center gap-3 pt-2">
+        {% if product.available_stock_count > 0 and not is_owner %}
+          <form action="{% url 'orders:cart_add' product.id %}" method="post" class="flex items-center gap-2">
+            {% csrf_token %}
+            <input type="number" name="quantity" value="1" min="1" max="{{ product.available_stock_count }}" aria-label="Quantity" class="w-20 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container px-3 py-2 text-body-md tabular-nums">
+            <button type="submit" class="px-6 py-2.5 rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-lg hover:bg-light-primary-container transition-colors">Add to Cart</button>
+          </form>
+        {% elif is_owner %}
+          <a href="{% url 'catalog:seller_product_edit' product.id %}" class="px-5 py-2.5 rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-lg">Edit Your Listing</a>
+        {% endif %}
+
+        {% if user.is_authenticated %}
+          <form action="{% url 'orders:wishlist_toggle' product.id %}" method="post">
+            {% csrf_token %}
+            <button type="submit" class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded border border-light-outline-variant dark:border-dark-outline-variant font-label text-label-md hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">favorite</span>
+              <span>{% if in_wishlist %}Saved{% else %}Wishlist{% endif %}</span>
+            </button>
+          </form>
+          {% if not is_owner %}
+            <form action="{% url 'messaging:start_conversation' %}" method="post">
+              {% csrf_token %}
+              <input type="hidden" name="product_id" value="{{ product.id }}">
+              <button type="submit" class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded border border-light-outline-variant dark:border-dark-outline-variant font-label text-label-md hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">chat</span>
+                <span>{% if product.is_secondhand %}Chat / Make Offer{% else %}Message Seller{% endif %}</span>
+              </button>
+            </form>
+          {% endif %}
+        {% endif %}
+      </div>
+
+      <!-- Seller Trust Card -->
+      <div class="rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant/60 dark:border-dark-outline-variant/60 p-4 flex flex-col gap-2">
+        <div class="flex items-center justify-between">
+          <h2 class="font-headline text-title-md">Seller Trust Card · {{ product.seller.store_name }}</h2>
+          <a href="{% url 'catalog:seller_storefront' product.seller.slug %}" class="font-label text-label-sm text-light-primary dark:text-dark-primary hover:underline">View Store</a>
+        </div>
+        {% if trust_card.enough_data %}
+          <div class="grid grid-cols-3 gap-3 text-body-sm">
+            <div>
+              <span class="text-light-on-surface-variant dark:text-dark-on-surface-variant block">Response time</span>
+              <span class="font-label tabular-nums">{{ trust_card.avg_response_hours }}h avg</span>
+            </div>
+            <div>
+              <span class="text-light-on-surface-variant dark:text-dark-on-surface-variant block">On-time shipping</span>
+              <span class="font-label tabular-nums">{{ trust_card.on_time_rate }}%</span>
+            </div>
+            <div>
+              <span class="text-light-on-surface-variant dark:text-dark-on-surface-variant block">Cancellation rate</span>
+              <span class="font-label tabular-nums">{{ trust_card.cancellation_rate }}%</span>
+            </div>
+          </div>
+        {% else %}
+          <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Not enough data (fewer than 5 completed orders).</p>
+        {% endif %}
+      </div>
+    </div>
+  </section>
+
+  <!-- Price History Graph (Real Server History) -->
+  <section class="rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant/60 dark:border-dark-outline-variant/60 p-gutter-lg flex flex-col gap-4">
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <div>
+        <h2 class="font-headline text-headline-sm">Price History</h2>
+        <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Every price adjustment recorded on the server.</p>
+      </div>
+      {% if price_chart.has_history %}
+        <span class="font-mono text-mono-md tabular-nums">Range: {{ price_chart.min_price|bdt }} – {{ price_chart.max_price|bdt }}</span>
+      {% endif %}
+    </div>
+
+    {% if price_chart.has_history %}
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+        <div class="lg:col-span-6">
+          <svg viewBox="0 0 {{ price_chart.width }} {{ price_chart.height }}" class="w-full h-36 bg-light-surface-container-low dark:bg-dark-surface-container rounded p-2" role="img" aria-label="Product price history line chart">
+            <polyline fill="none" stroke="currentColor" stroke-width="2.5" class="text-light-primary dark:text-dark-primary" points="{{ price_chart.polyline }}" />
+            {% for pt in price_chart.points %}
+              <circle cx="{{ pt.x }}" cy="{{ pt.y }}" r="4" class="fill-light-secondary dark:fill-dark-secondary">
+                <title>{{ pt.date|date:"M d, Y" }}: {{ pt.price|bdt }} ({{ pt.reason }})</title>
+              </circle>
+            {% endfor %}
+          </svg>
+        </div>
+        <div class="lg:col-span-6 overflow-x-auto">
+          <table class="w-full text-left text-body-sm">
+            <thead>
+              <tr class="border-b border-light-outline-variant/60 dark:border-dark-outline-variant/60 text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                <th class="py-1.5 pr-3">Date</th>
+                <th class="py-1.5 pr-3">Price</th>
+                <th class="py-1.5">Reason</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for row in price_history_rows %}
+                <tr class="border-b border-light-outline-variant/30 dark:border-dark-outline-variant/30">
+                  <td class="py-1.5 pr-3">{{ row.created_at|date:"M d, Y H:i" }}</td>
+                  <td class="py-1.5 pr-3 font-label tabular-nums">{{ row.new_price|bdt }}</td>
+                  <td class="py-1.5">{{ row.reason|default:"Update" }}</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    {% else %}
+      <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">No price changes logged yet.</p>
+    {% endif %}
+  </section>
+
+  <!-- Verified Reviews -->
+  <section class="rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant/60 dark:border-dark-outline-variant/60 p-gutter-lg flex flex-col gap-4">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <h2 class="font-headline text-headline-sm">Customer Reviews ({{ product.review_count }})</h2>
+      <form method="get" class="flex items-center gap-2">
+        <select name="review_sort" onchange="this.form.submit()" class="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container px-3 py-1.5 text-body-sm">
+          <option value="newest" {% if review_sort == 'newest' %}selected{% endif %}>Newest</option>
+          <option value="highest" {% if review_sort == 'highest' %}selected{% endif %}>Highest Rating</option>
+          <option value="lowest" {% if review_sort == 'lowest' %}selected{% endif %}>Lowest Rating</option>
+        </select>
+      </form>
+    </div>
+
+    {% if eligible_order_items %}
+      <form action="{% url 'orders:submit_review' product.slug %}" method="post" class="rounded-md bg-light-surface-container-low dark:bg-dark-surface-container p-4 flex flex-col gap-3">
+        {% csrf_token %}
+        <h3 class="font-label text-label-lg">Write a Purchase-Verified Review</h3>
+        <input type="hidden" name="order_item_id" value="{{ eligible_order_items.0.id }}">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <label class="flex flex-col gap-1">
+            <span class="font-label text-label-sm">Rating (1-5)</span>
+            <select name="rating" class="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-high px-3 py-2 text-body-sm">
+              <option value="5">5 - Excellent</option>
+              <option value="4">4 - Good</option>
+              <option value="3">3 - Average</option>
+              <option value="2">2 - Fair</option>
+              <option value="1">1 - Poor</option>
+            </select>
+          </label>
+          <label class="sm:col-span-2 flex flex-col gap-1">
+            <span class="font-label text-label-sm">Headline</span>
+            <input type="text" name="title" placeholder="Summary of your experience" class="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-high px-3 py-2 text-body-sm">
+          </label>
+        </div>
+        <textarea name="comment" rows="3" required placeholder="Share your verified review..." class="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-high px-3 py-2 text-body-sm"></textarea>
+        <div>
+          <button type="submit" class="px-4 py-2 rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-md">Submit Review</button>
+        </div>
+      </form>
+    {% endif %}
+
+    <div class="flex flex-col gap-3">
+      {% for rev in reviews %}
+        <article class="rounded-md border border-light-outline-variant/40 dark:border-dark-outline-variant/40 p-4 flex flex-col gap-1">
+          <div class="flex items-center justify-between">
+            <span class="font-label text-label-md">{{ rev.author.full_name }} <span class="ml-2 px-2 py-0.5 rounded-full bg-success-container text-on-success-container text-label-sm">Verified Purchase</span></span>
+            <span class="font-label text-label-sm text-light-secondary dark:text-dark-secondary tabular-nums">{{ rev.rating }} / 5 ★</span>
+          </div>
+          {% if rev.title %}<h3 class="font-headline text-title-md">{{ rev.title }}</h3>{% endif %}
+          <p class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">{{ rev.comment }}</p>
+          <span class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">{{ rev.created_at|date:"M d, Y" }}</span>
+        </article>
+      {% empty %}
+        <p class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">No reviews yet. Only customers with a delivered purchase can review this item.</p>
+      {% endfor %}
+    </div>
+  </section>
+</div>
+{% endblock %}

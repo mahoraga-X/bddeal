@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}Messages — BDeal{% endblock %}
+
+{% block content %}
+<div class="flex flex-col gap-gutter-lg">
+  <h1 class="font-headline text-headline-lg">Messages</h1>
+
+  {% if conversations %}
+    <div class="flex flex-col gap-3">
+      {% for conv in conversations %}
+        <a href="{% url 'messaging:conversation_detail' conv.id %}" class="rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant/60 dark:border-dark-outline-variant/60 p-4 flex flex-wrap items-center justify-between gap-3 hover:border-light-primary dark:hover:border-dark-primary transition-colors">
+          <div>
+            <p class="font-headline text-title-md">
+              {% if conv.buyer_id == user.id %}{{ conv.seller.store_name }}{% else %}{{ conv.buyer.full_name }}{% endif %}
+            </p>
+            <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+              {% if conv.product %}Product: {{ conv.product.title }}{% elif conv.seller_order %}Order: {{ conv.seller_order.sub_order_number }}{% else %}Direct thread{% endif %}
+            </p>
+          </div>
+          <div class="flex items-center gap-2">
+            {% if conv.is_reported %}
+              <span class="px-2.5 py-0.5 rounded-full bg-warning-container text-on-warning-container font-label text-label-sm">Reported</span>
+            {% endif %}
+            <span class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+              {{ conv.last_message_at|default:conv.created_at|date:"M d, H:i" }}
+            </span>
+          </div>
+        </a>
+      {% endfor %}
+    </div>
+  {% else %}
+    {% include "components/empty_state.html" with icon="chat" title="No conversations yet" message="Start a conversation with a seller from any product or order page." action_url="/products/" action_label="Browse Products" %}
+  {% endif %}
+</div>
+{% endblock %}

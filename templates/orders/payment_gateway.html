@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% load bdeal_extras %}
+{% block title %}Payment Verification — BDeal{% endblock %}
+
+{% block content %}
+<div class="max-w-lg w-full mx-auto rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant/60 dark:border-dark-outline-variant/60 p-gutter-lg md:p-gutter-xl flex flex-col gap-4">
+  <span class="self-start px-3 py-1 rounded-full bg-warning-container text-on-warning-container font-label text-label-sm">15-Minute Stock Reservation Active</span>
+  <h1 class="font-headline text-headline-md">Complete Payment · {{ order.order_number }}</h1>
+  <p class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
+    Provider: <strong>{{ provider|upper }}</strong> · Amount Due: <strong class="tabular-nums">{{ order.total_amount|bdt }}</strong>
+  </p>
+  <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+    Every callback is verified server-side via HMAC signature and deduplicated by unique event ID.
+  </p>
+
+  <div class="flex flex-col gap-3 pt-2">
+    <form method="post">
+      {% csrf_token %}
+      <input type="hidden" name="outcome" value="succeeded">
+      <input type="hidden" name="event_id" value="{{ event_id_ok }}">
+      <input type="hidden" name="signature" value="{{ sig_ok }}">
+      <button type="submit" class="w-full py-2.5 rounded bg-success text-on-success font-label text-label-lg hover:opacity-90">Confirm Test Payment (Success)</button>
+    </form>
+    <form method="post">
+      {% csrf_token %}
+      <input type="hidden" name="outcome" value="failed">
+      <input type="hidden" name="event_id" value="{{ event_id_fail }}">
+      <input type="hidden" name="signature" value="{{ sig_fail }}">
+      <button type="submit" class="w-full py-2.5 rounded border border-light-error dark:border-dark-error text-light-error dark:text-dark-error font-label text-label-lg">Simulate Payment Failure / Cancel</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

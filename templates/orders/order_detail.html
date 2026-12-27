@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+{% load bdeal_extras %}
+{% block title %}{{ sub_order.sub_order_number }} — BDeal{% endblock %}
+
+{% block content %}
+<div class="flex flex-col gap-gutter-lg">
+  <div class="flex flex-wrap items-center justify-between gap-4">
+    <div>
+      <a href="{% url 'orders:order_list' %}" class="font-label text-label-sm text-light-primary dark:text-dark-primary hover:underline">← Back to Orders</a>
+      <h1 class="font-headline text-headline-lg mt-1">Order {{ sub_order.sub_order_number }}</h1>
+      <p class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">Seller: {{ sub_order.seller.store_name }} · Status: <strong>{{ sub_order.get_status_display }}</strong> · Payment: <strong>{{ sub_order.order.get_payment_status_display }}</strong></p>
+    </div>
+    <div class="flex flex-wrap items-center gap-2">
+      <form action="{% url 'messaging:start_conversation' %}" method="post">
+        {% csrf_token %}
+        <input type="hidden" name="seller_order_id" value="{{ sub_order.id }}">
+        <button type="submit" class="px-4 py-2 rounded border border-light-outline-variant dark:border-dark-outline-variant font-label text-label-md">Message Seller</button>
+      </form>
+      {% if sub_order.status == 'pending' or sub_order.status == 'confirmed' or sub_order.status == 'processing' %}
+        <form action="{% url 'orders:customer_cancel_suborder' sub_order.sub_order_number %}" method="post">
+          {% csrf_token %}
+          <button type="submit" class="px-4 py-2 rounded bg-light-error dark:bg-dark-error text-light-on-error dark:text-dark-on-error font-label text-label-md">Cancel Sub-Order</button>
+        </form>
+      {% endif %}
+    </div>
+  </div>
+
+  {% if can_generate_handover %}
+    <section class="rounded-lg bg-light-surface-variant/50 dark:bg-dark-surface-variant/40 border border-light-outline-variant dark:border-dark-outline-variant p-gutter-lg flex flex-wrap items-center justify-between gap-4">
+      <div>
+        <h2 class="font-headline text-title-lg">Campus / In-Person Handover Verification</h2>
+        <p class="font-body text-body-sm">Generate a one-time 6-digit handover code and show it to the seller only after receiving your item.</p>
+        {% if issued_code %}
+          <p class="mt-2 font-mono text-headline-md text-light-primary dark:text-dark-primary tracking-widest">CODE: {{ issued_code }}</p>
+        {% endif %}
+      </div>
+      <form action="{% url 'orders:customer_generate_handover' sub_order.sub_order_number %}" method="post">
+        {% csrf_token %}
+        <button type="submit" class="px-4 py-2.5 rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-md">Generate Handover Code</button>
+      </form>
+    </section>
+  {% endif %}
+
+  <div class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg">
+    <section class="lg:col-span-7 rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant/60 dark:border-dark-outline-variant/60 p-gutter-lg flex flex-col gap-4">
+      <h2 class="font-headline text-headline-sm">Items</h2>
+      {% for item in sub_order.items.all %}
+        <div class="flex flex-wrap items-center justify-between gap-3 py-2 border-b border-light-outline-variant/30 dark:border-dark-outline-variant/30">
+          <div>
+            <p class="font-label text-label-md">{{ item.product_title_snapshot }} × {{ item.quantity }}</p>
+            <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Unit price: {{ item.unit_price|bdt }} · Discount share: {{ item.discount_allocated|bdt }}</p>
+          </div>
+          <div class="flex items-center gap-3">
+            <span class="font-headline tabular-nums">{{ item.line_total|bdt }}</span>
+            {% if sub_order.status == 'delivered' %}
+              <a href="{% url 'orders:relist_order_item' item.id %}" class="px-3 py-1.5 rounded border border-light-outline-variant dark:border-dark-outline-variant font-label text-label-sm hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container">Sell It Again</a>
+            {% endif %}
+          </div>
+        </div>
+      {% endfor %}
+
+      {% if shipment %}
+        <div class="pt-2 text-body-sm">
+          <h3 class="font-label text-label-md mb-1">Shipment &amp; Tracking</h3>
+          <p>Method: {{ shipment.get_delivery_method_display }}</p>
+          {% if shipment.carrier %}<p>Carrier: {{ shipment.carrier }}</p>{% endif %}
+          {% if shipment.tracking_number %}<p class="font-mono">Tracking: {{ shipment.tracking_number }}</p>{% endif %}
+        </div>
+      {% endif %}
+    </section>
+
+    <section class="lg:col-span-5 flex flex-col gap-4">
+      <div class="rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant/60 dark:border-dark-outline-variant/60 p-gutter-lg flex flex-col gap-3">
+        <h2 class="font-headline text-headline-sm">Status Timeline</h2>
+        {% for h in sub_order.status_history.all %}
+          <div class="text-body-sm border-l-2 border-light-primary dark:border-dark-primary pl-3">
+            <p class="font-label">{{ h.to_status|title }}</p>
+            <p class="text-light-on-surface-variant dark:text-dark-on-surface-variant">{{ h.note }}</p>
+            <p class="text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">{{ h.created_at|date:"M d, Y H:i" }}</p>
+          </div>
+        {% endfor %}
+      </div>
+
+      {% if sub_order.order.payment_status == 'paid' and sub_order.status != 'cancelled' %}
+        <form action="{% url 'orders:customer_refund_request' sub_order.sub_order_number %}" method="post" class="rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant/60 dark:border-dark-outline-variant/60 p-gutter-lg flex flex-col gap-3">
+          {% csrf_token %}
+          <h2 class="font-headline text-title-lg">Request a Refund / Open Dispute</h2>
+          <textarea name="reason" rows="2" required placeholder="Describe the issue..." class="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container px-3 py-2 text-body-sm"></textarea>
+          <button type="submit" class="self-start px-4 py-2 rounded border border-light-outline-variant dark:border-dark-outline-variant font-label text-label-md">Submit Refund Request</button>
+        </form>
+      {% endif %}
+    </section>
+  </div>
+</div>
+{% endblock %}

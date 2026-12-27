@@ -1,0 +1,16 @@
+{% if messages %}
+<div class="max-w-7xl w-full mx-auto px-gutter-md md:px-page-margin pt-gutter-md flex flex-col gap-2" aria-live="polite">
+  {% for message in messages %}
+    <div data-toast class="rounded-md px-4 py-3 border flex items-center justify-between gap-3 text-body-md
+      {% if 'error' in message.tags %}bg-light-error-container dark:bg-dark-error-container text-light-on-error-container dark:text-dark-on-error-container border-light-error/30
+      {% elif 'warning' in message.tags %}bg-warning-container text-on-warning-container border-warning/30
+      {% elif 'success' in message.tags %}bg-success-container text-on-success-container border-success/30
+      {% else %}bg-light-surface-container-lowest dark:bg-dark-surface-container-high text-light-on-surface dark:text-dark-on-surface border-light-outline-variant dark:border-dark-outline-variant{% endif %}">
+      <span>{{ message }}</span>
+      <button type="button" data-toast-dismiss aria-label="Dismiss message" class="p-1 rounded hover:opacity-75">
+        <span class="material-symbols-outlined text-[18px]" aria-hidden="true">close</span>
+      </button>
+    </div>
+  {% endfor %}
+</div>
+{% endif %}

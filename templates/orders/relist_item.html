@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Sell It Again — BDeal{% endblock %}
+
+{% block content %}
+<div class="max-w-xl w-full mx-auto rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant/60 dark:border-dark-outline-variant/60 p-gutter-lg flex flex-col gap-4">
+  <span class="self-start px-3 py-1 rounded-full bg-success-container text-on-success-container font-label text-label-sm">Bought on BDeal</span>
+  <h1 class="font-headline text-headline-md">Relist as Second-Hand</h1>
+  <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Details are prefilled from your delivered order. Add your asking price and current photos.</p>
+
+  <form method="post" enctype="multipart/form-data" class="flex flex-col gap-3">
+    {% csrf_token %}
+    <label class="flex flex-col gap-1">
+      <span class="font-label text-label-md">Title</span>
+      <input type="text" name="title" value="{{ prefill_title }}" required class="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container px-3 py-2 text-body-md">
+    </label>
+    <label class="flex flex-col gap-1">
+      <span class="font-label text-label-md">Description</span>
+      <textarea name="description" rows="3" class="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container px-3 py-2 text-body-md">{{ prefill_description }}</textarea>
+    </label>
+    <label class="flex flex-col gap-1">
+      <span class="font-label text-label-md">Asking Price ({{ bdeal_currency_symbol }})</span>
+      <input type="number" step="0.01" min="1" name="price" required class="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container px-3 py-2 text-body-md">
+    </label>
+    <label class="flex flex-col gap-1">
+      <span class="font-label text-label-md">Current Photo (JPG/PNG/WEBP)</span>
+      <input type="file" name="image" accept=".jpg,.jpeg,.png,.webp" class="text-body-sm">
+    </label>
+    <button type="submit" class="py-2.5 rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-lg">Publish Second-Hand Listing</button>
+  </form>
+</div>
+{% endblock %}

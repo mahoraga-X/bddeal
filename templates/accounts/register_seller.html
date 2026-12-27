@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}Seller Application — BDeal{% endblock %}
+
+{% block content %}
+<div class="max-w-lg w-full mx-auto rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant/60 dark:border-dark-outline-variant/60 p-gutter-lg md:p-gutter-xl flex flex-col gap-gutter-md">
+  <div>
+    <span class="inline-flex px-3 py-1 rounded-full bg-light-surface-variant dark:bg-dark-surface-variant font-label text-label-sm">Seller Onboarding</span>
+    <h1 class="font-headline text-headline-md mt-2">Apply to sell on BDeal</h1>
+    <p class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">New seller applications are reviewed by an administrator before products can be published.</p>
+  </div>
+
+  {% if form.errors %}
+    <div class="rounded p-3 bg-light-error-container dark:bg-dark-error-container text-light-on-error-container dark:text-dark-on-error-container text-body-sm">
+      {{ form.errors }}
+    </div>
+  {% endif %}
+
+  <form method="post" class="flex flex-col gap-gutter-md">
+    {% csrf_token %}
+    {% if not user.is_authenticated %}
+      <label class="flex flex-col gap-1">
+        <span class="font-label text-label-md">Your Full Name</span>
+        <input type="text" name="full_name" value="{{ form.full_name.value|default:'' }}" required class="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container px-3 py-2 text-body-md">
+      </label>
+      <label class="flex flex-col gap-1">
+        <span class="font-label text-label-md">Email</span>
+        <input type="email" name="email" value="{{ form.email.value|default:'' }}" required class="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container px-3 py-2 text-body-md">
+      </label>
+      <label class="flex flex-col gap-1">
+        <span class="font-label text-label-md">Password</span>
+        <input type="password" name="password" required class="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container px-3 py-2 text-body-md">
+      </label>
+    {% endif %}
+    <label class="flex flex-col gap-1">
+      <span class="font-label text-label-md">Store Name</span>
+      <input type="text" name="store_name" value="{{ form.store_name.value|default:'' }}" required class="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container px-3 py-2 text-body-md">
+    </label>
+    <label class="flex flex-col gap-1">
+      <span class="font-label text-label-md">Store Description</span>
+      <textarea name="description" rows="3" class="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container px-3 py-2 text-body-md">{{ form.description.value|default:'' }}</textarea>
+    </label>
+    <button type="submit" class="w-full py-2.5 rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-lg">Submit Seller Application</button>
+  </form>
+</div>
+{% endblock %}

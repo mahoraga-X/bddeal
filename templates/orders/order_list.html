@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% load bdeal_extras %}
+{% block title %}My Orders — BDeal{% endblock %}
+
+{% block content %}
+<div class="flex flex-col gap-gutter-lg">
+  <h1 class="font-headline text-headline-lg">Order History</h1>
+  {% if orders %}
+    <div class="flex flex-col gap-4">
+      {% for order in orders %}
+        <section class="rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant/60 dark:border-dark-outline-variant/60 p-gutter-lg flex flex-col gap-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-light-outline-variant/40 dark:border-dark-outline-variant/40">
+            <div>
+              <h2 class="font-headline text-title-lg">{{ order.order_number }}</h2>
+              <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Placed {{ order.created_at|date:"M d, Y H:i" }} · Payment: <strong>{{ order.get_payment_status_display }}</strong></p>
+            </div>
+            <div class="flex items-center gap-3">
+              <span class="font-headline text-title-lg tabular-nums">{{ order.total_amount|bdt }}</span>
+              {% if order.payment_status == 'pending' %}
+                <a href="{% url 'orders:payment_gateway' order.order_number %}" class="px-3 py-1.5 rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-sm">Complete Payment</a>
+              {% endif %}
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+            {% for sub in order.seller_orders.all %}
+              <div class="rounded-md border border-light-outline-variant/50 dark:border-dark-outline-variant/50 p-4 flex flex-col gap-2">
+                <div class="flex items-center justify-between">
+                  <span class="font-label text-label-md">{{ sub.sub_order_number }} · {{ sub.seller.store_name }}</span>
+                  <span class="px-2.5 py-0.5 rounded-full bg-light-surface-container-low dark:bg-dark-surface-container font-label text-label-sm">{{ sub.get_status_display }}</span>
+                </div>
+                <ul class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                  {% for item in sub.items.all %}
+                    <li>{{ item.quantity }} × {{ item.product_title_snapshot }} ({{ item.line_total|bdt }})</li>
+                  {% endfor %}
+                </ul>
+                <a href="{% url 'orders:order_detail' sub.sub_order_number %}" class="font-label text-label-md text-light-primary dark:text-dark-primary hover:underline">Track &amp; Manage Order →</a>
+              </div>
+            {% endfor %}
+          </div>
+        </section>
+      {% endfor %}
+    </div>
+  {% else %}
+    {% include "components/empty_state.html" with icon="receipt_long" title="No orders yet" message="Once you check out, your split seller sub-orders and tracking details will appear here." action_url="/products/" action_label="Start Shopping" %}
+  {% endif %}
+</div>
+{% endblock %}

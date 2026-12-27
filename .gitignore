@@ -1,0 +1,31 @@
+# Python & virtual environments
+.venv/
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+htmlcov/
+.coverage
+
+# Environment & secrets
+.env
+.env.*
+!.env.example
+
+# Local SQLite fallback / dev artifacts
+*.sqlite3
+*.db
+
+# Media uploads & compiled static output
+media/
+staticfiles/
+static/css/app.css
+tools/
+
+# OS & IDE
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

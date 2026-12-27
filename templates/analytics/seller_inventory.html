@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+{% block title %}Inventory Management — BDeal{% endblock %}
+
+{% block content %}
+<div class="flex flex-col gap-gutter-xl">
+  <div class="flex flex-wrap items-center justify-between gap-4">
+    <div>
+      <h1 class="font-headline text-headline-lg">Inventory Management · {{ seller.store_name }}</h1>
+      <p class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">Visual stock distribution, quantity bars, and threshold alerts.</p>
+    </div>
+    <div class="flex gap-2">
+      <a href="{% url 'analytics:seller_dashboard' %}" class="px-4 py-2 rounded border border-light-outline-variant dark:border-dark-outline-variant font-label text-label-md">Seller Dashboard</a>
+      <a href="{% url 'catalog:seller_product_create' %}" class="px-4 py-2 rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-md">+ Add Product</a>
+    </div>
+  </div>
+
+  <!-- Visual Charts Row -->
+  <section class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg">
+    <!-- Stock Health Donut -->
+    <div class="lg:col-span-5 rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant/60 dark:border-dark-outline-variant/60 p-gutter-lg flex flex-col gap-4">
+      <h2 class="font-headline text-headline-sm">Stock Health Breakdown</h2>
+      {% if data.health_donut %}
+        <div class="flex flex-wrap items-center gap-6">
+          <svg viewBox="0 0 100 100" class="w-36 h-36 shrink-0" role="img" aria-label="Stock health donut chart">
+            <circle cx="50" cy="50" r="40" fill="transparent" stroke="currentColor" stroke-width="14" class="text-light-surface-container dark:text-dark-surface-container" />
+            {% for seg in data.health_donut %}
+              <circle cx="50" cy="50" r="40" fill="transparent" stroke="{{ seg.color }}" stroke-width="14" stroke-dasharray="{{ seg.dash }}" stroke-dashoffset="{{ seg.offset }}" transform="rotate(-90 50 50)" />
+            {% endfor %}
+          </svg>
+          <ul class="flex flex-col gap-2 text-body-sm">
+            {% for seg in data.health_donut %}
+              <li class="flex items-center gap-2">
+                <span class="w-3 h-3 rounded-sm inline-block" style="background-color: {{ seg.color }}"></span>
+                <span>{{ seg.label }}: <strong>{{ seg.display_value }}</strong> ({{ seg.pct }}%)</span>
+              </li>
+            {% endfor %}
+          </ul>
+        </div>
+      {% else %}
+        <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">No products in inventory yet.</p>
+      {% endif %}
+    </div>
+
+    <!-- Stock Quantity Bar Chart -->
+    <div class="lg:col-span-7 rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant/60 dark:border-dark-outline-variant/60 p-gutter-lg flex flex-col gap-4">
+      <h2 class="font-headline text-headline-sm">Stock Quantity by Product</h2>
+      {% if data.stock_bars %}
+        <div class="flex flex-col gap-3">
+          {% for bar in data.stock_bars %}
+            <div class="flex flex-col gap-1">
+              <div class="flex justify-between text-body-sm">
+                <span class="font-label truncate pr-2">{{ bar.title }}</span>
+                <span class="tabular-nums">{{ bar.qty }} units ({{ bar.state|title }})</span>
+              </div>
+              <div class="w-full h-3 rounded-full bg-light-surface-container-low dark:bg-dark-surface-container overflow-hidden">
+                <div class="h-full rounded-full {% if bar.state == 'out_of_stock' %}bg-light-error{% elif bar.state == 'low_stock' %}bg-warning{% else %}bg-success{% endif %}" style="width: {{ bar.pct }}%"></div>
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">No stock records yet.</p>
+      {% endif %}
+    </div>
+  </section>
+
+  <!-- Highlighted Alerts -->
+  {% if data.alerts %}
+    <section class="rounded-lg bg-warning-container text-on-warning-container border border-warning/30 p-gutter-lg flex flex-col gap-2">
+      <h2 class="font-headline text-title-lg">Low-Stock &amp; Out-of-Stock Alerts ({{ data.alerts|length }})</h2>
+      <div class="flex flex-wrap gap-2">
+        {% for alert in data.alerts %}
+          <a href="{% url 'catalog:seller_product_edit' alert.product.id %}" class="px-3 py-1.5 rounded bg-light-surface-container-lowest text-light-on-surface font-label text-label-sm border border-warning/40 hover:underline">
+            {{ alert.product.title }} — {{ alert.state }} ({{ alert.available }})
+          </a>
+        {% endfor %}
+      </div>
+    </section>
+  {% endif %}
+
+  <!-- Product Stock Level Bars -->
+  <section class="rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant/60 dark:border-dark-outline-variant/60 p-gutter-lg flex flex-col gap-4">
+    <h2 class="font-headline text-headline-sm">Inventory Levels vs. Low-Stock Threshold</h2>
+    {% if data.items %}
+      <div class="flex flex-col gap-3">
+        {% for item in data.items %}
+          <div class="rounded border border-light-outline-variant/40 dark:border-dark-outline-variant/40 p-3 flex flex-col gap-2">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <a href="{% url 'catalog:seller_product_edit' item.product.id %}" class="font-label text-label-md hover:underline">{{ item.product.title }}</a>
+              <span class="font-body text-body-sm tabular-nums">
+                Available: <strong>{{ item.available }}</strong> · Low-stock limit: {{ item.threshold }}
+              </span>
+            </div>
+            <div class="relative w-full h-3 rounded-full bg-light-surface-container-low dark:bg-dark-surface-container overflow-hidden">
+              <div class="h-full rounded-full {% if item.state == 'out_of_stock' %}bg-light-error{% elif item.state == 'low_stock' %}bg-warning{% else %}bg-success{% endif %}" style="width: {{ item.fill_pct }}%"></div>
+              <div title="Low-stock limit ({{ item.threshold }})" class="absolute top-0 bottom-0 w-0.5 bg-light-on-surface dark:bg-dark-on-surface" style="left: {{ item.threshold_pct }}%"></div>
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Create products to monitor inventory levels here.</p>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

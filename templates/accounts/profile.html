@@ -1,0 +1,138 @@
+{% extends "base.html" %}
+{% block title %}My Profile — BDeal{% endblock %}
+
+{% block content %}
+<div class="flex flex-col gap-gutter-lg">
+  <div class="flex flex-wrap items-center justify-between gap-4">
+    <div>
+      <h1 class="font-headline text-headline-lg">Account &amp; Roles</h1>
+      <p class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">{{ user.email }}</p>
+    </div>
+    <div class="flex flex-wrap items-center gap-2">
+      {% for role in active_roles %}
+        <span class="px-3 py-1 rounded-full bg-light-surface-variant dark:bg-dark-surface-variant font-label text-label-sm uppercase">{{ role }}</span>
+      {% endfor %}
+      <form action="{% url 'accounts:logout' %}" method="post">
+        {% csrf_token %}
+        <button type="submit" class="px-4 py-2 rounded border border-light-outline-variant dark:border-dark-outline-variant font-label text-label-md hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container">Sign Out</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="grid grid-cols-1 lg:grid-cols-3 gap-gutter-lg">
+    <!-- Profile & Preferences -->
+    <section class="lg:col-span-2 rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant/60 dark:border-dark-outline-variant/60 p-gutter-lg flex flex-col gap-gutter-md">
+      <h2 class="font-headline text-headline-sm">Profile &amp; Notification Preferences</h2>
+      <form method="post" class="flex flex-col gap-gutter-md">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="update_profile">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
+          <label class="flex flex-col gap-1">
+            <span class="font-label text-label-md">Full Name</span>
+            <input type="text" name="full_name" value="{{ form.full_name.value }}" required class="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container px-3 py-2 text-body-md">
+          </label>
+          <label class="flex flex-col gap-1">
+            <span class="font-label text-label-md">Phone</span>
+            <input type="text" name="phone" value="{{ form.phone.value|default:'' }}" class="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container px-3 py-2 text-body-md">
+          </label>
+        </div>
+        <div class="flex flex-col gap-2">
+          <label class="inline-flex items-center gap-2 text-body-md">
+            <input type="checkbox" name="notify_order_updates" {% if form.notify_order_updates.value %}checked{% endif %} class="rounded text-light-primary">
+            <span>Order status &amp; handover updates</span>
+          </label>
+          <label class="inline-flex items-center gap-2 text-body-md">
+            <input type="checkbox" name="notify_price_drops" {% if form.notify_price_drops.value %}checked{% endif %} class="rounded text-light-primary">
+            <span>Wishlist price-drop alerts</span>
+          </label>
+          <label class="inline-flex items-center gap-2 text-body-md">
+            <input type="checkbox" name="notify_abandoned_cart" {% if form.notify_abandoned_cart.value %}checked{% endif %} class="rounded text-light-primary">
+            <span>Abandoned cart reminders</span>
+          </label>
+        </div>
+        <div>
+          <button type="submit" class="px-5 py-2.5 rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-lg">Save Changes</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- Role Onboarding Cards -->
+    <aside class="flex flex-col gap-gutter-md">
+      <div class="rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant/60 dark:border-dark-outline-variant/60 p-gutter-lg flex flex-col gap-3">
+        <h2 class="font-headline text-title-lg">Seller Status</h2>
+        {% if seller_profile %}
+          <p class="font-body text-body-md">Store: <strong>{{ seller_profile.store_name }}</strong></p>
+          <span class="self-start px-3 py-1 rounded-full font-label text-label-sm {% if seller_profile.verification_status == 'approved' %}bg-success-container text-on-success-container{% elif seller_profile.verification_status == 'pending' %}bg-warning-container text-on-warning-container{% else %}bg-light-error-container text-light-on-error-container{% endif %}">
+            {{ seller_profile.get_verification_status_display }}
+          </span>
+          {% if seller_profile.is_approved %}
+            <a href="{% url 'analytics:seller_dashboard' %}" class="px-4 py-2 rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-md text-center">Open Seller Hub</a>
+          {% endif %}
+        {% else %}
+          <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">You can apply for a Seller store using this same account.</p>
+          <a href="{% url 'accounts:register_seller' %}" class="px-4 py-2 rounded border border-light-outline-variant dark:border-dark-outline-variant font-label text-label-md text-center hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container">Apply as Seller</a>
+        {% endif %}
+      </div>
+
+      <div class="rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant/60 dark:border-dark-outline-variant/60 p-gutter-lg flex flex-col gap-3">
+        <h2 class="font-headline text-title-lg">Student Marketplace Access</h2>
+        {% if student_profile %}
+          <p class="font-body text-body-sm">Status: <strong>{{ student_profile.get_status_display }}</strong></p>
+          {% if student_profile.expires_at %}
+            <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Valid until {{ student_profile.expires_at|date:"M d, Y" }}</p>
+          {% endif %}
+        {% endif %}
+        <form action="{% url 'accounts:student_status_request' %}" method="post" class="flex flex-col gap-2">
+          {% csrf_token %}
+          <input type="text" name="university_name" value="{{ student_profile.university_name|default:'' }}" placeholder="University / Institution" class="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container px-3 py-2 text-body-sm">
+          <input type="email" name="university_email" value="{{ student_profile.university_email|default:'' }}" placeholder="Institution Email" class="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container px-3 py-2 text-body-sm">
+          <button type="submit" class="px-4 py-2 rounded bg-light-surface-variant dark:bg-dark-surface-variant text-light-on-surface dark:text-dark-on-surface font-label text-label-md">Submit for Verification</button>
+        </form>
+      </div>
+    </aside>
+  </div>
+
+  <!-- Saved Addresses -->
+  <section class="rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant/60 dark:border-dark-outline-variant/60 p-gutter-lg flex flex-col gap-gutter-md">
+    <h2 class="font-headline text-headline-sm">Saved Addresses</h2>
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-gutter-md">
+      {% for addr in addresses %}
+        <div class="rounded-md border border-light-outline-variant/60 dark:border-dark-outline-variant/60 p-4 flex items-start justify-between gap-3">
+          <div>
+            <p class="font-label text-label-md">{{ addr.label }} {% if addr.is_default %}<span class="ml-1 px-2 py-0.5 rounded-full bg-success-container text-on-success-container text-label-sm">Default</span>{% endif %}</p>
+            <p class="font-body text-body-sm">{{ addr.recipient_name }} · {{ addr.phone }}</p>
+            <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">{{ addr.line1 }}{% if addr.line2 %}, {{ addr.line2 }}{% endif %}, {{ addr.city }} {{ addr.postal_code }}</p>
+            {% if addr.campus_zone %}
+              <p class="font-body text-body-sm text-light-primary dark:text-dark-primary">Campus zone: {{ addr.campus_zone }}</p>
+            {% endif %}
+          </div>
+          <form action="{% url 'accounts:address_delete' addr.id %}" method="post">
+            {% csrf_token %}
+            <button type="submit" class="text-light-error dark:text-dark-error font-label text-label-sm hover:underline">Remove</button>
+          </form>
+        </div>
+      {% empty %}
+        <p class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">No saved addresses yet.</p>
+      {% endfor %}
+    </div>
+
+    <form action="{% url 'accounts:address_create' %}" method="post" class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-gutter-md border-t border-light-outline-variant/40 dark:border-dark-outline-variant/40">
+      {% csrf_token %}
+      <input type="text" name="label" placeholder="Label (Home, Hostel)" required class="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container px-3 py-2 text-body-sm">
+      <input type="text" name="recipient_name" placeholder="Recipient Name" required class="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container px-3 py-2 text-body-sm">
+      <input type="text" name="phone" placeholder="Phone" required class="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container px-3 py-2 text-body-sm">
+      <input type="text" name="line1" placeholder="Street / Hall / Room" required class="sm:col-span-2 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container px-3 py-2 text-body-sm">
+      <input type="text" name="city" placeholder="City" required class="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container px-3 py-2 text-body-sm">
+      <input type="text" name="postal_code" placeholder="Postal Code" class="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container px-3 py-2 text-body-sm">
+      <input type="text" name="campus_zone" placeholder="Campus Zone (optional)" class="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container px-3 py-2 text-body-sm">
+      <label class="inline-flex items-center gap-2 text-body-sm">
+        <input type="checkbox" name="is_default" class="rounded text-light-primary">
+        <span>Set as default</span>
+      </label>
+      <div class="sm:col-span-3">
+        <button type="submit" class="px-4 py-2 rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-md">Add Address</button>
+      </div>
+    </form>
+  </section>
+</div>
+{% endblock %}

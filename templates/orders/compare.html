@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% load bdeal_extras %}
+{% block title %}Compare Products — BDeal{% endblock %}
+
+{% block content %}
+<div class="flex flex-col gap-gutter-lg">
+  <h1 class="font-headline text-headline-lg">Product Comparison</h1>
+  {% if products %}
+    <div class="rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant/60 dark:border-dark-outline-variant/60 overflow-x-auto">
+      <table class="w-full text-left text-body-md">
+        <thead>
+          <tr class="border-b border-light-outline-variant/60 dark:border-dark-outline-variant/60">
+            <th class="p-4 w-48">Attribute</th>
+            {% for p in products %}
+              <th class="p-4 min-w-[200px]">
+                <a href="{% url 'catalog:product_detail' p.slug %}" class="font-headline text-title-md hover:underline block">{{ p.title }}</a>
+                <form action="{% url 'orders:compare_toggle' p.id %}" method="post" class="mt-1">
+                  {% csrf_token %}
+                  <button type="submit" class="text-label-sm text-light-error dark:text-dark-error hover:underline">Remove</button>
+                </form>
+              </th>
+            {% endfor %}
+          </tr>
+        </thead>
+        <tbody>
+          <tr class="border-b border-light-outline-variant/30 dark:border-dark-outline-variant/30">
+            <td class="p-4 font-label">Price</td>
+            {% for p in products %}<td class="p-4 font-headline tabular-nums">{{ p.effective_price|bdt }}</td>{% endfor %}
+          </tr>
+          <tr class="border-b border-light-outline-variant/30 dark:border-dark-outline-variant/30">
+            <td class="p-4 font-label">Seller</td>
+            {% for p in products %}<td class="p-4">{{ p.seller.store_name }}</td>{% endfor %}
+          </tr>
+          <tr class="border-b border-light-outline-variant/30 dark:border-dark-outline-variant/30">
+            <td class="p-4 font-label">Category</td>
+            {% for p in products %}<td class="p-4">{{ p.category.name }}</td>{% endfor %}
+          </tr>
+          <tr class="border-b border-light-outline-variant/30 dark:border-dark-outline-variant/30">
+            <td class="p-4 font-label">Rating</td>
+            {% for p in products %}<td class="p-4 tabular-nums">{{ p.rating_avg }} / 5 ({{ p.review_count }})</td>{% endfor %}
+          </tr>
+          <tr class="border-b border-light-outline-variant/30 dark:border-dark-outline-variant/30">
+            <td class="p-4 font-label">Available Stock</td>
+            {% for p in products %}<td class="p-4 tabular-nums">{{ p.available_stock_count }}</td>{% endfor %}
+          </tr>
+          {% for key in attribute_keys %}
+            <tr class="border-b border-light-outline-variant/30 dark:border-dark-outline-variant/30">
+              <td class="p-4 font-label capitalize">{{ key }}</td>
+              {% for p in products %}<td class="p-4">{{ p.attributes|get_item:key|default:"—" }}</td>{% endfor %}
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    {% include "components/empty_state.html" with icon="compare_arrows" title="No products selected for comparison" message="Use the compare button on up to 4 product cards to compare specifications side-by-side." action_url="/products/" action_label="Browse Products" %}
+  {% endif %}
+</div>
+{% endblock %}

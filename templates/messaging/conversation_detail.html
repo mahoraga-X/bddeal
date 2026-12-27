@@ -1,0 +1,159 @@
+{% extends "base.html" %}
+{% load bdeal_extras %}
+{% block title %}Conversation — BDeal{% endblock %}
+
+{% block content %}
+<div class="flex flex-col gap-gutter-lg">
+  <div class="flex flex-wrap items-center justify-between gap-4">
+    <div>
+      <a href="{% url 'messaging:inbox' %}" class="font-label text-label-sm text-light-primary dark:text-dark-primary hover:underline">← Back to Inbox</a>
+      <h1 class="font-headline text-headline-md mt-1">
+        {% if is_buyer %}{{ conv.seller.store_name }}{% else %}{{ conv.buyer.full_name }}{% endif %}
+      </h1>
+      {% if conv.product %}
+        <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+          About: <a href="{% url 'catalog:product_detail' conv.product.slug %}" class="underline">{{ conv.product.title }}</a> ({{ conv.product.price|bdt }})
+        </p>
+      {% endif %}
+    </div>
+
+    {% if is_buyer or is_seller %}
+      <form action="{% url 'messaging:report_conversation' conv.id %}" method="post">
+        {% csrf_token %}
+        <button type="submit" class="px-4 py-2 rounded border border-light-error dark:border-dark-error text-light-error dark:text-dark-error font-label text-label-sm">Report Conversation</button>
+      </form>
+    {% endif %}
+  </div>
+
+  {% if has_warning %}
+    <div class="rounded-md p-4 bg-warning-container text-on-warning-container border border-warning/30 text-body-sm">
+      <strong>Safety notice:</strong> A message in this thread appears to contain off-platform payment or contact details. Never pay outside BDeal checkout. Use <strong>Report Conversation</strong> above if you suspect abuse.
+    </div>
+  {% endif %}
+
+  <div class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg">
+    <!-- Chat Stream -->
+    <section class="lg:col-span-8 rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant/60 dark:border-dark-outline-variant/60 p-gutter-lg flex flex-col gap-4">
+      <div id="chat-thread" data-poll-url="{% url 'messaging:conversation_poll' conv.id %}" data-current-user-id="{{ user.id }}" class="flex flex-col gap-3 max-h-[460px] overflow-y-auto pr-1">
+        {% for msg in chat_messages %}
+          <div data-msg-id="{{ msg.id }}" class="max-w-[80%] rounded-md p-3 {% if msg.sender_id == user.id %}self-end bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary{% else %}self-start bg-light-surface-container-low dark:bg-dark-surface-container{% endif %}">
+            <p class="font-label text-label-sm opacity-80">{{ msg.sender.full_name }} · {{ msg.created_at|date:"M d, H:i" }}</p>
+            <p class="font-body text-body-md mt-1 whitespace-pre-wrap">{{ msg.body }}</p>
+            {% if msg.contains_off_platform_warning %}
+              <p class="text-xs mt-1 underline">Flagged: potential off-platform payment/contact info</p>
+            {% endif %}
+          </div>
+        {% empty %}
+          <p id="chat-empty-note" class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">No messages yet. Send the first message below.</p>
+        {% endfor %}
+      </div>
+
+      <form method="post" class="flex gap-2 pt-3 border-t border-light-outline-variant/40 dark:border-dark-outline-variant/40">
+        {% csrf_token %}
+        <input type="text" name="body" required placeholder="Type your message..." class="flex-1 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container px-3 py-2 text-body-md">
+        <button type="submit" class="px-5 py-2 rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-md">Send</button>
+      </form>
+    </section>
+
+    <!-- Second-Hand Offer / Counter-Offer Panel -->
+    <aside class="lg:col-span-4 rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant/60 dark:border-dark-outline-variant/60 p-gutter-lg flex flex-col gap-4 h-fit">
+      <h2 class="font-headline text-title-lg">Offers &amp; Negotiation</h2>
+      {% if conv.product and conv.product.is_secondhand %}
+        <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+          Accepted offers are held for 24 hours and applied at checkout (does not reserve stock).
+        </p>
+        {% if is_buyer or is_seller %}
+          <form action="{% url 'messaging:create_price_offer' conv.id %}" method="post" class="flex gap-2">
+            {% csrf_token %}
+            <input type="number" step="0.01" min="1" name="offered_price" required placeholder="Offer ({{ bdeal_currency_symbol }})" class="flex-1 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container px-3 py-2 text-body-sm">
+            <button type="submit" class="px-3 py-2 rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-sm">
+              {% if is_seller %}Counter{% else %}Offer{% endif %}
+            </button>
+          </form>
+        {% endif %}
+
+        <div class="flex flex-col gap-2">
+          {% for offer in offers %}
+            <div class="rounded border border-light-outline-variant/50 dark:border-dark-outline-variant/50 p-3 text-body-sm flex flex-col gap-2">
+              <div class="flex justify-between">
+                <span class="font-headline tabular-nums">{{ offer.offered_price|bdt }}</span>
+                <span class="font-label text-label-sm uppercase">{{ offer.get_status_display }}</span>
+              </div>
+              <p class="text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">Proposed by {{ offer.proposed_by.full_name }}</p>
+              {% if offer.status == 'pending' and offer.proposed_by_id != user.id %}
+                <div class="flex gap-2">
+                  <form action="{% url 'messaging:respond_price_offer' offer.id %}" method="post">
+                    {% csrf_token %}
+                    <input type="hidden" name="decision" value="accept">
+                    <button type="submit" class="px-3 py-1 rounded bg-success text-on-success font-label text-label-sm">Accept</button>
+                  </form>
+                  <form action="{% url 'messaging:respond_price_offer' offer.id %}" method="post">
+                    {% csrf_token %}
+                    <input type="hidden" name="decision" value="reject">
+                    <button type="submit" class="px-3 py-1 rounded border border-light-error text-light-error font-label text-label-sm">Reject</button>
+                  </form>
+                </div>
+              {% endif %}
+            </div>
+          {% empty %}
+            <p class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">No offers sent yet.</p>
+          {% endfor %}
+        </div>
+      {% else %}
+        <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Price negotiation is available on second-hand product threads.</p>
+      {% endif %}
+    </aside>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+  (function () {
+    const thread = document.getElementById("chat-thread");
+    if (!thread) return;
+    const pollUrl = thread.getAttribute("data-poll-url");
+    const currentUserId = Number(thread.getAttribute("data-current-user-id"));
+
+    function getLastId() {
+      const items = thread.querySelectorAll("[data-msg-id]");
+      if (!items.length) return 0;
+      return Number(items[items.length - 1].getAttribute("data-msg-id")) || 0;
+    }
+
+    setInterval(async () => {
+      try {
+        const res = await fetch(`${pollUrl}?after_id=${getLastId()}`, { headers: { "Accept": "application/json" } });
+        if (!res.ok) return;
+        const data = await res.json();
+        if (!data.messages || !data.messages.length) return;
+        const empty = document.getElementById("chat-empty-note");
+        if (empty) empty.remove();
+
+        data.messages.forEach((m) => {
+          if (thread.querySelector(`[data-msg-id="${m.id}"]`)) return;
+          const wrap = document.createElement("div");
+          wrap.setAttribute("data-msg-id", String(m.id));
+          const mine = Number(m.sender_id) === currentUserId;
+          wrap.className = mine
+            ? "max-w-[80%] rounded-md p-3 self-end bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary"
+            : "max-w-[80%] rounded-md p-3 self-start bg-light-surface-container-low dark:bg-dark-surface-container";
+
+          const meta = document.createElement("p");
+          meta.className = "font-label text-label-sm opacity-80";
+          meta.textContent = `${m.sender_name} · ${m.created_at}`;
+
+          const body = document.createElement("p");
+          body.className = "font-body text-body-md mt-1 whitespace-pre-wrap";
+          body.textContent = m.body;
+
+          wrap.appendChild(meta);
+          wrap.appendChild(body);
+          thread.appendChild(wrap);
+        });
+        thread.scrollTop = thread.scrollHeight;
+      } catch (_) {}
+    }, 4000);
+  })();
+</script>
+{% endblock %}

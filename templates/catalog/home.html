@@ -1,0 +1,134 @@
+{% extends "base.html" %}
+{% load bdeal_extras %}
+{% block title %}BDeal — Home{% endblock %}
+
+{% block content %}
+<!-- Hero Banner & Live Flash Deal -->
+<section aria-label="Marketplace Overview" class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-stretch">
+  <div class="lg:col-span-8 rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant/60 dark:border-dark-outline-variant/60 overflow-hidden grid grid-cols-1 md:grid-cols-2 items-center">
+    <div class="p-gutter-lg md:p-gutter-xl flex flex-col gap-gutter-md">
+      <span class="inline-flex self-start items-center gap-1.5 px-3 py-1 rounded-full bg-light-surface-variant dark:bg-dark-surface-variant text-light-on-surface-variant dark:text-dark-on-surface-variant font-label text-label-sm">BDeal Integrated Marketplace</span>
+      <h1 class="font-headline text-display-lg-mobile md:text-display-lg text-balance">Discover verified makers, campus listings &amp; pre-owned finds</h1>
+      <p class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">Transparent price history, multi-vendor checkout, and an AI Shopping Assistant grounded in live inventory.</p>
+      <div class="flex flex-wrap items-center gap-gutter-sm pt-1">
+        <a href="{% url 'catalog:product_list' %}" class="inline-flex items-center justify-center px-5 py-2.5 rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-lg hover:bg-light-primary-container transition-colors">Shop Marketplace</a>
+        <a href="{% url 'assistant:chat' %}" class="inline-flex items-center justify-center gap-1.5 px-5 py-2.5 rounded bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant font-label text-label-lg hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container-high transition-colors">
+          <span class="material-symbols-outlined text-[18px] text-light-primary dark:text-dark-primary" aria-hidden="true">auto_awesome</span>
+          <span>Ask AI Assistant</span>
+        </a>
+      </div>
+    </div>
+    <div class="h-56 md:h-full bg-light-surface-variant/30 dark:bg-dark-surface-variant/20 flex items-center justify-center p-gutter-xl">
+      <div class="grid grid-cols-2 gap-3 w-full max-w-xs">
+        <a href="{% url 'catalog:product_list' %}" class="rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container p-4 border border-light-outline-variant/60 dark:border-dark-outline-variant/60 flex flex-col gap-1 hover:border-light-primary">
+          <span class="material-symbols-outlined text-light-primary dark:text-dark-primary">storefront</span>
+          <span class="font-label text-label-md">Normal</span>
+        </a>
+        <a href="{% url 'catalog:student_marketplace' %}" class="rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container p-4 border border-light-outline-variant/60 dark:border-dark-outline-variant/60 flex flex-col gap-1 hover:border-light-primary">
+          <span class="material-symbols-outlined text-light-primary dark:text-dark-primary">school</span>
+          <span class="font-label text-label-md">Student</span>
+        </a>
+        <a href="{% url 'catalog:secondhand_marketplace' %}" class="rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container p-4 border border-light-outline-variant/60 dark:border-dark-outline-variant/60 flex flex-col gap-1 hover:border-light-primary">
+          <span class="material-symbols-outlined text-light-primary dark:text-dark-primary">recycling</span>
+          <span class="font-label text-label-md">2nd Hand</span>
+        </a>
+        <a href="{% url 'messaging:wanted_board' %}" class="rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container p-4 border border-light-outline-variant/60 dark:border-dark-outline-variant/60 flex flex-col gap-1 hover:border-light-primary">
+          <span class="material-symbols-outlined text-light-primary dark:text-dark-primary">campaign</span>
+          <span class="font-label text-label-md">Wanted</span>
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Flash Deal Side Card (Real DB data only) -->
+  <aside class="lg:col-span-4 rounded-lg bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary p-gutter-lg md:p-gutter-xl flex flex-col justify-between gap-gutter-md">
+    {% if flash_deal %}
+      <div class="flex flex-col gap-gutter-sm">
+        <span class="font-label text-label-md uppercase tracking-wide">{{ flash_deal.flash_sale.title }} · Ends {{ flash_deal.flash_sale.ends_at|date:"M d, H:i" }}</span>
+        <h2 class="font-headline text-headline-md text-balance">{{ flash_deal.product.title }}</h2>
+        <p class="font-body text-body-md opacity-90">Sold by {{ flash_deal.product.seller.store_name }}</p>
+      </div>
+      <div class="flex items-end justify-between gap-gutter-md pt-gutter-md border-t border-current/25">
+        <div>
+          <span class="block font-body text-body-sm line-through tabular-nums">{{ flash_deal.product.price|bdt }}</span>
+          <span class="font-headline text-headline-lg tabular-nums">{{ flash_deal.sale_price|bdt }}</span>
+        </div>
+        <a href="{% url 'catalog:product_detail' flash_deal.product.slug %}" class="px-4 py-2.5 rounded bg-light-surface-container-lowest text-light-on-surface font-label text-label-lg hover:opacity-90">View Deal</a>
+      </div>
+    {% else %}
+      <div class="flex flex-col gap-gutter-sm">
+        <span class="font-label text-label-md uppercase tracking-wide">Smart Deal Finder</span>
+        <h2 class="font-headline text-headline-md text-balance">Compare prices with real price history</h2>
+        <p class="font-body text-body-md opacity-90">Every discount on BDeal is backed by recorded server price history or active flash campaigns.</p>
+      </div>
+      <div class="pt-gutter-md border-t border-current/25 flex items-center justify-between gap-2">
+        <a href="{% url 'catalog:deals' %}" class="px-4 py-2.5 rounded bg-light-surface-container-lowest text-light-on-surface font-label text-label-lg">Browse Deals</a>
+        <a href="{% url 'assistant:chat' %}?q=smart+deals" class="px-4 py-2.5 rounded border border-current/40 font-label text-label-md">Ask AI</a>
+      </div>
+    {% endif %}
+  </aside>
+</section>
+
+<!-- Category Icons Strip -->
+<section aria-label="Product Categories" class="flex flex-col gap-gutter-md">
+  <div class="flex items-center justify-between">
+    <h2 class="font-headline text-headline-md">Browse by category</h2>
+    <a href="{% url 'catalog:product_list' %}" class="font-label text-label-lg text-light-primary dark:text-dark-primary hover:underline">View all</a>
+  </div>
+  <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-gutter-md">
+    {% for cat in categories %}
+      <a href="{% url 'catalog:product_list' %}?category={{ cat.slug }}" class="group rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant/60 dark:border-dark-outline-variant/60 p-gutter-md flex flex-col items-center text-center gap-gutter-sm hover:border-light-primary dark:hover:border-dark-primary transition-all">
+        <span class="w-12 h-12 rounded-full bg-light-surface-container-low dark:bg-dark-surface-container group-hover:bg-light-surface-variant dark:group-hover:bg-dark-surface-variant flex items-center justify-center text-light-primary dark:text-dark-primary">
+          <span class="material-symbols-outlined text-[24px]" aria-hidden="true">{{ cat.icon|default:"category" }}</span>
+        </span>
+        <span class="font-label text-label-md">{{ cat.name }}</span>
+      </a>
+    {% empty %}
+      <p class="col-span-full font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">Categories will appear here once added.</p>
+    {% endfor %}
+  </div>
+</section>
+
+<!-- Featured Products -->
+<section aria-label="Featured Products" class="flex flex-col gap-gutter-md">
+  <div class="flex items-center justify-between">
+    <div>
+      <h2 class="font-headline text-headline-md">Featured products</h2>
+      <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Published listings across verified BDeal sellers</p>
+    </div>
+    <a href="{% url 'catalog:product_list' %}" class="font-label text-label-lg text-light-primary dark:text-dark-primary hover:underline">See all</a>
+  </div>
+
+  {% if featured_products %}
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-gutter-lg items-stretch">
+      {% for product in featured_products %}
+        {% include "components/product_card.html" with product=product %}
+      {% endfor %}
+    </div>
+  {% else %}
+    {% include "components/empty_state.html" with icon="inventory_2" title="No products published yet" message="Approved sellers can publish listings from the Seller Hub." %}
+  {% endif %}
+</section>
+
+{% if recommendations %}
+<section aria-label="Recommended For You" class="flex flex-col gap-gutter-md">
+  <h2 class="font-headline text-headline-md">Recommended for you</h2>
+  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-gutter-lg items-stretch">
+    {% for product in recommendations %}
+      {% include "components/product_card.html" with product=product %}
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+
+{% if recently_viewed %}
+<section aria-label="Recently Viewed" class="flex flex-col gap-gutter-md">
+  <h2 class="font-headline text-headline-md">Recently viewed</h2>
+  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-gutter-lg items-stretch">
+    {% for product in recently_viewed %}
+      {% include "components/product_card.html" with product=product %}
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% load bdeal_extras %}
+{% block title %}Shopping Cart — BDeal{% endblock %}
+
+{% block content %}
+<div class="flex flex-col gap-gutter-lg">
+  <h1 class="font-headline text-headline-lg">Your Shopping Cart</h1>
+
+  {% if summary.has_price_change %}
+    <div class="rounded-md p-4 bg-warning-container text-on-warning-container border border-warning/30">
+      <strong>Price update notice:</strong> One or more items changed price since being added to your cart. Updated prices are shown below and will be verified at checkout.
+    </div>
+  {% endif %}
+
+  {% if summary.items %}
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg">
+      <div class="lg:col-span-8 flex flex-col gap-3">
+        {% for row in summary.items %}
+          <div class="rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant/60 dark:border-dark-outline-variant/60 p-4 flex flex-wrap items-center justify-between gap-4">
+            <div class="flex items-center gap-4">
+              <div class="w-16 h-16 rounded bg-light-surface-container-low dark:bg-dark-surface-container overflow-hidden flex items-center justify-center shrink-0">
+                {% if row.image_url %}
+                  <img src="{{ row.image_url }}" alt="{{ row.product.title }}" class="w-full h-full object-cover">
+                {% else %}
+                  <span class="material-symbols-outlined text-light-on-surface-variant" aria-hidden="true">inventory_2</span>
+                {% endif %}
+              </div>
+              <div>
+                <a href="{% url 'catalog:product_detail' row.product.slug %}" class="font-headline text-title-md hover:underline">{{ row.product.title }}</a>
+                <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">{{ row.product.seller.store_name }} · Available: {{ row.available_stock }}</p>
+                {% if row.price_changed %}
+                  <p class="font-body text-body-sm text-warning">Price changed from <span class="line-through">{{ row.snapshot_price|bdt }}</span> to <strong>{{ row.current_price|bdt }}</strong></p>
+                {% endif %}
+                {% if row.accepted_offer %}
+                  <p class="font-label text-label-sm text-success">24h accepted offer applied ({{ row.accepted_offer.offered_price|bdt }})</p>
+                {% endif %}
+                {% if not row.is_available %}
+                  <p class="font-label text-label-sm text-light-error dark:text-dark-error">Unavailable or exceeds available stock</p>
+                {% endif %}
+              </div>
+            </div>
+
+            <div class="flex items-center gap-3">
+              <form action="{% url 'orders:cart_update' row.item.id %}" method="post" class="flex items-center gap-2">
+                {% csrf_token %}
+                <input type="number" name="quantity" value="{{ row.item.quantity }}" min="0" max="{{ row.available_stock|default:1 }}" class="w-20 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container px-2 py-1.5 text-body-sm tabular-nums">
+                <button type="submit" class="px-3 py-1.5 rounded border border-light-outline-variant dark:border-dark-outline-variant font-label text-label-sm">Update</button>
+              </form>
+              <span class="font-headline text-title-md tabular-nums min-w-[90px] text-right">{{ row.line_total|bdt }}</span>
+              <form action="{% url 'orders:cart_remove' row.item.id %}" method="post">
+                {% csrf_token %}
+                <button type="submit" aria-label="Remove item" class="p-1.5 text-light-error dark:text-dark-error hover:opacity-75">
+                  <span class="material-symbols-outlined text-[20px]" aria-hidden="true">delete</span>
+                </button>
+              </form>
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+
+      <aside class="lg:col-span-4 rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant/60 dark:border-dark-outline-variant/60 p-gutter-lg flex flex-col gap-4 h-fit">
+        <h2 class="font-headline text-headline-sm">Order Summary</h2>
+        <form method="get" class="flex gap-2">
+          <input type="text" name="coupon" value="{{ coupon_code }}" placeholder="Coupon code" class="flex-1 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container px-3 py-2 text-body-sm uppercase">
+          <button type="submit" class="px-3 py-2 rounded border border-light-outline-variant dark:border-dark-outline-variant font-label text-label-sm">Apply</button>
+        </form>
+        {% if summary.coupon_error %}
+          <p class="text-body-sm text-light-error dark:text-dark-error">{{ summary.coupon_error }}</p>
+        {% endif %}
+        <div class="flex flex-col gap-2 text-body-md border-t border-light-outline-variant/40 dark:border-dark-outline-variant/40 pt-3">
+          <div class="flex justify-between"><span>Subtotal</span><span class="tabular-nums">{{ summary.subtotal|bdt }}</span></div>
+          <div class="flex justify-between"><span>Discount</span><span class="tabular-nums text-success">-{{ summary.discount|bdt }}</span></div>
+          <div class="flex justify-between"><span>Estimated Shipping ({{ summary.seller_count }} seller{{ summary.seller_count|pluralize }})</span><span class="tabular-nums">{{ summary.shipping|bdt }}</span></div>
+          <div class="flex justify-between font-headline text-title-lg border-t border-light-outline-variant/40 dark:border-dark-outline-variant/40 pt-2">
+            <span>Estimated Total</span><span class="tabular-nums">{{ summary.total|bdt }}</span>
+          </div>
+        </div>
+        <a href="{% url 'orders:checkout' %}{% if coupon_code %}?coupon={{ coupon_code }}{% endif %}" class="w-full py-2.5 rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-lg text-center hover:bg-light-primary-container transition-colors">Proceed to Checkout</a>
+      </aside>
+    </div>
+  {% else %}
+    {% include "components/empty_state.html" with icon="shopping_bag" title="Your cart is empty" message="Explore Normal, Student, and Second-Hand listings to add items." action_url="/products/" action_label="Browse Products" %}
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+{% load bdeal_extras %}
+{% block title %}Checkout — BDeal{% endblock %}
+
+{% block content %}
+<div class="flex flex-col gap-gutter-lg">
+  <h1 class="font-headline text-headline-lg">Checkout</h1>
+
+  <form method="post" class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg">
+    {% csrf_token %}
+    <input type="hidden" name="idempotency_key" value="{{ idempotency_key }}">
+    <input type="hidden" name="expected_total" value="{{ summary.total }}">
+
+    <div class="lg:col-span-7 flex flex-col gap-gutter-md">
+      <!-- Delivery Method -->
+      <section class="rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant/60 dark:border-dark-outline-variant/60 p-gutter-lg flex flex-col gap-3">
+        <h2 class="font-headline text-headline-sm">1. Delivery Method</h2>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <label class="rounded-md border border-light-outline-variant dark:border-dark-outline-variant p-3 flex items-start gap-2 cursor-pointer">
+            <input type="radio" name="delivery_method" value="courier" {% if delivery_method == 'courier' %}checked{% endif %} class="mt-1 text-light-primary">
+            <div>
+              <span class="font-label text-label-md block">Courier Delivery</span>
+              <span class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">৳60.00 per seller shipment</span>
+            </div>
+          </label>
+          <label class="rounded-md border border-light-outline-variant dark:border-dark-outline-variant p-3 flex items-start gap-2 cursor-pointer">
+            <input type="radio" name="delivery_method" value="campus_handover" {% if delivery_method == 'campus_handover' %}checked{% endif %} class="mt-1 text-light-primary">
+            <div>
+              <span class="font-label text-label-md block">Campus / In-Person Handover</span>
+              <span class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Verified via one-time handover code (৳0.00 shipping)</span>
+            </div>
+          </label>
+        </div>
+      </section>
+
+      <!-- Shipping Address -->
+      <section class="rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant/60 dark:border-dark-outline-variant/60 p-gutter-lg flex flex-col gap-3">
+        <h2 class="font-headline text-headline-sm">2. Shipping / Contact Details</h2>
+        {% if addresses %}
+          <div class="flex flex-col gap-2">
+            {% for addr in addresses %}
+              <label class="rounded border border-light-outline-variant/60 dark:border-dark-outline-variant/60 p-3 flex items-start gap-2 cursor-pointer">
+                <input type="radio" name="address_id" value="{{ addr.id }}" {% if addr.is_default %}checked{% endif %} class="mt-1 text-light-primary">
+                <span class="text-body-sm">
+                  <strong>{{ addr.label }}</strong> — {{ addr.recipient_name }} ({{ addr.phone }})<br>
+                  {{ addr.line1 }}, {{ addr.city }} {{ addr.postal_code }}
+                </span>
+              </label>
+            {% endfor %}
+            <label class="inline-flex items-center gap-2 text-body-sm pt-1">
+              <input type="radio" name="address_id" value="" class="text-light-primary">
+              <span>Or enter a new shipping address below</span>
+            </label>
+          </div>
+        {% endif %}
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
+          <input type="text" name="recipient_name" placeholder="Recipient Name" class="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container px-3 py-2 text-body-sm">
+          <input type="text" name="phone" placeholder="Phone Number" class="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container px-3 py-2 text-body-sm">
+          <input type="text" name="line1" placeholder="Street / Hostel / Room" class="sm:col-span-2 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container px-3 py-2 text-body-sm">
+          <input type="text" name="city" placeholder="City" class="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container px-3 py-2 text-body-sm">
+          <input type="text" name="campus_zone" placeholder="Campus Zone (optional)" class="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container px-3 py-2 text-body-sm">
+        </div>
+      </section>
+    </div>
+
+    <aside class="lg:col-span-5 rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant/60 dark:border-dark-outline-variant/60 p-gutter-lg flex flex-col gap-4 h-fit">
+      <h2 class="font-headline text-headline-sm">Order Summary</h2>
+      <ul class="flex flex-col gap-2 text-body-sm">
+        {% for row in summary.items %}
+          <li class="flex justify-between gap-2">
+            <span>{{ row.item.quantity }} × {{ row.product.title }}</span>
+            <span class="tabular-nums">{{ row.line_total|bdt }}</span>
+          </li>
+        {% endfor %}
+      </ul>
+
+      <label class="flex flex-col gap-1">
+        <span class="font-label text-label-sm">Coupon Code</span>
+        <input type="text" name="coupon_code" value="{{ coupon_code }}" class="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container px-3 py-2 text-body-sm uppercase">
+      </label>
+
+      {% if require_price_confirm %}
+        <label class="rounded p-3 bg-warning-container text-on-warning-container flex items-start gap-2 text-body-sm">
+          <input type="checkbox" name="confirm_price_change" value="1" required class="mt-1">
+          <span>I confirm the updated item prices and checkout total shown here.</span>
+        </label>
+      {% endif %}
+
+      <div class="flex flex-col gap-2 text-body-md border-t border-light-outline-variant/40 dark:border-dark-outline-variant/40 pt-3">
+        <div class="flex justify-between"><span>Subtotal</span><span class="tabular-nums">{{ summary.subtotal|bdt }}</span></div>
+        <div class="flex justify-between"><span>Discount</span><span class="tabular-nums text-success">-{{ summary.discount|bdt }}</span></div>
+        <div class="flex justify-between"><span>Shipping</span><span class="tabular-nums">{{ summary.shipping|bdt }}</span></div>
+        <div class="flex justify-between font-headline text-title-lg border-t border-light-outline-variant/40 dark:border-dark-outline-variant/40 pt-2">
+          <span>Total</span><span class="tabular-nums">{{ summary.total|bdt }}</span>
+        </div>
+      </div>
+
+      <button type="submit" class="w-full py-3 rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-lg hover:bg-light-primary-container transition-colors">Reserve Stock &amp; Pay</button>
+    </aside>
+  </form>
+</div>
+{% endblock %}

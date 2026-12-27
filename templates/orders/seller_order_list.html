@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% load bdeal_extras %}
+{% block title %}Seller Orders — BDeal{% endblock %}
+
+{% block content %}
+<div class="flex flex-col gap-gutter-lg">
+  <div class="flex flex-wrap items-center justify-between gap-4">
+    <div>
+      <h1 class="font-headline text-headline-lg">Seller Orders</h1>
+      <p class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">{{ seller.store_name }}</p>
+    </div>
+    <a href="{% url 'analytics:seller_dashboard' %}" class="px-4 py-2 rounded border border-light-outline-variant dark:border-dark-outline-variant font-label text-label-md">Dashboard</a>
+  </div>
+
+  {% if sub_orders %}
+    <div class="rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant/60 dark:border-dark-outline-variant/60 overflow-x-auto">
+      <table class="w-full text-left text-body-sm">
+        <thead class="border-b border-light-outline-variant/60 dark:border-dark-outline-variant/60">
+          <tr>
+            <th class="p-3">Sub-Order</th>
+            <th class="p-3">Buyer</th>
+            <th class="p-3">Net Amount</th>
+            <th class="p-3">Payment</th>
+            <th class="p-3">Status</th>
+            <th class="p-3">Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for sub in sub_orders %}
+            <tr class="border-b border-light-outline-variant/30 dark:border-dark-outline-variant/30">
+              <td class="p-3 font-label">{{ sub.sub_order_number }}</td>
+              <td class="p-3">{{ sub.order.buyer.full_name }}</td>
+              <td class="p-3 tabular-nums">{{ sub.net_payable_amount|bdt }}</td>
+              <td class="p-3">{{ sub.order.get_payment_status_display }}</td>
+              <td class="p-3">{{ sub.get_status_display }}</td>
+              <td class="p-3"><a href="{% url 'orders:seller_order_detail' sub.sub_order_number %}" class="text-light-primary dark:text-dark-primary font-label hover:underline">Manage</a></td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    {% include "components/empty_state.html" with icon="local_shipping" title="No seller orders yet" message="Confirmed customer orders containing your products will appear here." %}
+  {% endif %}
+</div>
+{% endblock %}

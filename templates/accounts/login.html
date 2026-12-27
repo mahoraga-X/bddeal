@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Sign In — BDeal{% endblock %}
+
+{% block content %}
+<div class="max-w-md w-full mx-auto rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant/60 dark:border-dark-outline-variant/60 p-gutter-lg md:p-gutter-xl flex flex-col gap-gutter-md">
+  <div>
+    <h1 class="font-headline text-headline-md">Sign in to BDeal</h1>
+    <p class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">Access your orders, messages, wishlist, and seller hub.</p>
+  </div>
+
+  {% if form.non_field_errors %}
+    <div class="rounded p-3 bg-light-error-container dark:bg-dark-error-container text-light-on-error-container dark:text-dark-on-error-container text-body-sm">
+      {{ form.non_field_errors }}
+    </div>
+  {% endif %}
+
+  <form method="post" class="flex flex-col gap-gutter-md">
+    {% csrf_token %}
+    <label class="flex flex-col gap-1">
+      <span class="font-label text-label-md">Email</span>
+      <input type="email" name="email" value="{{ form.email.value|default:'' }}" required autocomplete="email" class="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container px-3 py-2 text-body-md focus:border-light-primary dark:focus:border-dark-primary focus:outline-none">
+    </label>
+    <label class="flex flex-col gap-1">
+      <span class="font-label text-label-md">Password</span>
+      <input type="password" name="password" required autocomplete="current-password" class="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container px-3 py-2 text-body-md focus:border-light-primary dark:focus:border-dark-primary focus:outline-none">
+    </label>
+    <div class="flex items-center justify-between text-body-sm">
+      <a href="{% url 'accounts:password_reset' %}" class="text-light-primary dark:text-dark-primary hover:underline">Forgot password?</a>
+    </div>
+    <button type="submit" class="w-full py-2.5 rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-lg hover:bg-light-primary-container transition-colors">Sign In</button>
+  </form>
+
+  <div class="pt-gutter-sm border-t border-light-outline-variant/40 dark:border-dark-outline-variant/40 text-body-sm flex flex-col gap-1">
+    <p>New to BDeal? <a href="{% url 'accounts:register' %}" class="font-label text-light-primary dark:text-dark-primary hover:underline">Create a customer account</a></p>
+    <p>Want to sell? <a href="{% url 'accounts:register_seller' %}" class="font-label text-light-primary dark:text-dark-primary hover:underline">Apply as a seller</a></p>
+  </div>
+</div>
+{% endblock %}

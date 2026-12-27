@@ -1,0 +1,149 @@
+{% extends "base.html" %}
+{% load bdeal_extras %}
+{% block title %}Admin Dashboard — BDeal{% endblock %}
+
+{% block content %}
+<div class="flex flex-col gap-gutter-xl">
+  <div class="flex flex-wrap items-center justify-between gap-4">
+    <div>
+      <h1 class="font-headline text-headline-lg">Admin Governance Dashboard</h1>
+      <p class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">Platform-wide metrics, seller verification, disputes, refunds, commissions, and audit logs.</p>
+    </div>
+    <form action="{% url 'analytics:admin_commission_update' %}" method="post" class="flex items-center gap-2">
+      {% csrf_token %}
+      <label class="font-label text-label-sm">Commission %:</label>
+      <input type="number" step="0.01" min="0" max="100" name="rate" value="{{ default_commission }}" class="w-24 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container px-2 py-1.5 text-body-sm tabular-nums">
+      <button type="submit" class="px-3 py-1.5 rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-sm">Update</button>
+    </form>
+  </div>
+
+  <!-- Platform KPIs -->
+  <section class="grid grid-cols-2 lg:grid-cols-7 gap-3">
+    <div class="rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant/60 dark:border-dark-outline-variant/60 p-4"><span class="text-label-sm block opacity-75">Users</span><strong class="font-headline text-title-lg tabular-nums">{{ data.kpis.total_users }}</strong></div>
+    <div class="rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant/60 dark:border-dark-outline-variant/60 p-4"><span class="text-label-sm block opacity-75">Active Sellers</span><strong class="font-headline text-title-lg tabular-nums">{{ data.kpis.active_sellers }}</strong></div>
+    <div class="rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant/60 dark:border-dark-outline-variant/60 p-4"><span class="text-label-sm block opacity-75">Pending Sellers</span><strong class="font-headline text-title-lg text-warning tabular-nums">{{ data.kpis.pending_sellers }}</strong></div>
+    <div class="rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant/60 dark:border-dark-outline-variant/60 p-4"><span class="text-label-sm block opacity-75">Total Orders</span><strong class="font-headline text-title-lg tabular-nums">{{ data.kpis.total_orders }}</strong></div>
+    <div class="rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant/60 dark:border-dark-outline-variant/60 p-4"><span class="text-label-sm block opacity-75">Gross Sales</span><strong class="font-headline text-title-lg tabular-nums">{{ data.kpis.gross_sales|bdt }}</strong></div>
+    <div class="rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant/60 dark:border-dark-outline-variant/60 p-4"><span class="text-label-sm block opacity-75">Commission</span><strong class="font-headline text-title-lg text-light-primary dark:text-dark-primary tabular-nums">{{ data.kpis.platform_commission|bdt }}</strong></div>
+    <div class="rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant/60 dark:border-dark-outline-variant/60 p-4"><span class="text-label-sm block opacity-75">Open Refunds</span><strong class="font-headline text-title-lg text-light-error dark:text-dark-error tabular-nums">{{ data.kpis.open_refunds }}</strong></div>
+  </section>
+
+  <!-- Seller Verification & Suspension -->
+  <section class="rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant/60 dark:border-dark-outline-variant/60 p-gutter-lg flex flex-col gap-3">
+    <h2 class="font-headline text-headline-sm">Sellers Governance</h2>
+    <div class="overflow-x-auto">
+      <table class="w-full text-left text-body-sm">
+        <thead class="border-b border-light-outline-variant/60 dark:border-dark-outline-variant/60">
+          <tr><th class="py-2 pr-3">Store</th><th class="py-2 pr-3">Owner</th><th class="py-2 pr-3">Status</th><th class="py-2">Actions</th></tr>
+        </thead>
+        <tbody>
+          {% for s in data.sellers %}
+            <tr class="border-b border-light-outline-variant/30 dark:border-dark-outline-variant/30">
+              <td class="py-2 pr-3 font-label">{{ s.store_name }}</td>
+              <td class="py-2 pr-3">{{ s.user.email }}</td>
+              <td class="py-2 pr-3">{{ s.get_verification_status_display }}</td>
+              <td class="py-2 flex flex-wrap gap-2">
+                <form action="{% url 'analytics:admin_seller_status' s.id %}" method="post">{% csrf_token %}<input type="hidden" name="status" value="approved"><button type="submit" class="px-2.5 py-1 rounded bg-success text-on-success text-label-sm">Approve</button></form>
+                <form action="{% url 'analytics:admin_seller_status' s.id %}" method="post">{% csrf_token %}<input type="hidden" name="status" value="rejected"><button type="submit" class="px-2.5 py-1 rounded border border-light-error text-light-error text-label-sm">Reject</button></form>
+                <form action="{% url 'analytics:admin_seller_status' s.id %}" method="post">{% csrf_token %}<input type="hidden" name="status" value="suspended"><button type="submit" class="px-2.5 py-1 rounded bg-warning text-on-warning text-label-sm">Suspend</button></form>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- Open Orders on Suspended Sellers -->
+  {% if data.flagged_suspended_orders %}
+    <section class="rounded-lg bg-light-error-container dark:bg-dark-error-container text-light-on-error-container dark:text-dark-on-error-container p-gutter-lg flex flex-col gap-3">
+      <h2 class="font-headline text-title-lg">Open Orders on Suspended Sellers</h2>
+      {% for sub in data.flagged_suspended_orders %}
+        <div class="flex flex-wrap items-center justify-between gap-2 bg-light-surface-container-lowest dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface p-3 rounded">
+          <span>{{ sub.sub_order_number }} ({{ sub.seller.store_name }}) — {{ sub.net_payable_amount|bdt }}</span>
+          <div class="flex gap-2">
+            <form action="{% url 'analytics:admin_suspended_order_resolve' sub.id %}" method="post">{% csrf_token %}<input type="hidden" name="decision" value="allow"><button type="submit" class="px-3 py-1 rounded bg-success text-on-success text-label-sm">Allow Completion</button></form>
+            <form action="{% url 'analytics:admin_suspended_order_resolve' sub.id %}" method="post">{% csrf_token %}<input type="hidden" name="decision" value="cancel"><button type="submit" class="px-3 py-1 rounded bg-light-error text-light-on-error text-label-sm">Cancel &amp; Refund</button></form>
+          </div>
+        </div>
+      {% endfor %}
+    </section>
+  {% endif %}
+
+  <!-- Student Verification, Refunds, Reported Chats & Audit Logs -->
+  <div class="grid grid-cols-1 lg:grid-cols-2 gap-gutter-lg">
+    <section class="rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant/60 dark:border-dark-outline-variant/60 p-gutter-lg flex flex-col gap-3">
+      <h2 class="font-headline text-headline-sm">Refund Requests</h2>
+      {% for r in data.refund_requests %}
+        <div class="rounded border border-light-outline-variant/40 dark:border-dark-outline-variant/40 p-3 text-body-sm flex flex-col gap-2">
+          <div class="flex justify-between">
+            <strong>{{ r.seller_order.sub_order_number }} · {{ r.requested_amount|bdt }}</strong>
+            <span class="uppercase font-label text-label-sm">{{ r.status }}</span>
+          </div>
+          <p>{{ r.reason }}</p>
+          {% if r.status == 'requested' or r.status == 'under_review' %}
+            <div class="flex gap-2">
+              <form action="{% url 'analytics:admin_refund_review' r.id %}" method="post">{% csrf_token %}<input type="hidden" name="decision" value="approve"><button type="submit" class="px-3 py-1 rounded bg-success text-on-success text-label-sm">Approve Refund</button></form>
+              <form action="{% url 'analytics:admin_refund_review' r.id %}" method="post">{% csrf_token %}<input type="hidden" name="decision" value="reject"><button type="submit" class="px-3 py-1 rounded border border-light-error text-light-error text-label-sm">Reject</button></form>
+            </div>
+          {% endif %}
+        </div>
+      {% empty %}
+        <p class="text-body-sm opacity-75">No refund requests.</p>
+      {% endfor %}
+    </section>
+
+    <section class="rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant/60 dark:border-dark-outline-variant/60 p-gutter-lg flex flex-col gap-3">
+      <h2 class="font-headline text-headline-sm">Student Applications &amp; Reported Chats</h2>
+      {% for u in data.pending_students %}
+        <div class="flex items-center justify-between gap-2 text-body-sm border-b border-light-outline-variant/30 pb-2">
+          <span>{{ u.email }} ({{ u.student_profile.university_name }})</span>
+          <div class="flex gap-2">
+            <form action="{% url 'analytics:admin_student_verify' u.id %}" method="post">{% csrf_token %}<input type="hidden" name="decision" value="verify"><button type="submit" class="px-2.5 py-1 rounded bg-success text-on-success text-label-sm">Verify</button></form>
+            <form action="{% url 'analytics:admin_student_verify' u.id %}" method="post">{% csrf_token %}<input type="hidden" name="decision" value="revoke"><button type="submit" class="px-2.5 py-1 rounded border border-light-error text-light-error text-label-sm">Revoke</button></form>
+          </div>
+        </div>
+      {% endfor %}
+      {% for conv in data.reported_conversations %}
+        <div class="flex items-center justify-between text-body-sm border-b border-light-outline-variant/30 pb-2">
+          <span>Reported Chat #{{ conv.id }} ({{ conv.buyer.email }} ↔ {{ conv.seller.store_name }})</span>
+          <a href="{% url 'messaging:conversation_detail' conv.id %}" class="text-light-primary dark:text-dark-primary hover:underline font-label">Inspect</a>
+        </div>
+      {% endfor %}
+      {% if data.flagged_users %}
+        <h3 class="font-label text-label-md pt-2">Flagged Accounts (Manual Review)</h3>
+        {% for fu in data.flagged_users %}
+          <p class="text-body-sm">{{ fu.email }} — {{ fu.flag_reason }}</p>
+        {% endfor %}
+      {% endif %}
+    </section>
+  </div>
+
+  <!-- Product Moderation & Audit Log -->
+  <section class="grid grid-cols-1 lg:grid-cols-2 gap-gutter-lg">
+    <div class="rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant/60 dark:border-dark-outline-variant/60 p-gutter-lg flex flex-col gap-3">
+      <h2 class="font-headline text-headline-sm">Product Moderation</h2>
+      {% for p in data.products_for_moderation %}
+        <div class="flex items-center justify-between gap-2 text-body-sm border-b border-light-outline-variant/30 pb-2">
+          <span>{{ p.title }} ({{ p.seller.store_name }}) · {{ p.status }}</span>
+          <div class="flex gap-2">
+            <form action="{% url 'analytics:admin_product_moderate' p.id %}" method="post">{% csrf_token %}<input type="hidden" name="action" value="unpublish"><button type="submit" class="text-warning hover:underline">Unpublish</button></form>
+            <form action="{% url 'analytics:admin_product_moderate' p.id %}" method="post">{% csrf_token %}<input type="hidden" name="action" value="archive"><button type="submit" class="text-light-error hover:underline">Archive</button></form>
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+
+    <div class="rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant/60 dark:border-dark-outline-variant/60 p-gutter-lg flex flex-col gap-3">
+      <h2 class="font-headline text-headline-sm">Recent Audit Logs</h2>
+      <div class="max-h-64 overflow-y-auto flex flex-col gap-2 text-body-sm">
+        {% for log in audit_logs %}
+          <div class="border-b border-light-outline-variant/30 pb-1.5">
+            <span class="font-mono text-xs">{{ log.created_at|date:"M d H:i" }}</span> · <strong>{{ log.action }}</strong> ({{ log.target_type }}:{{ log.target_id }})
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+  </section>
+</div>
+{% endblock %}

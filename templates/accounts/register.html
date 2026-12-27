@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}Create Account — BDeal{% endblock %}
+
+{% block content %}
+<div class="max-w-md w-full mx-auto rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant/60 dark:border-dark-outline-variant/60 p-gutter-lg md:p-gutter-xl flex flex-col gap-gutter-md">
+  <div>
+    <h1 class="font-headline text-headline-md">Create your BDeal account</h1>
+    <p class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">Shop across Normal, Student, and Second-Hand marketplaces.</p>
+  </div>
+
+  {% if form.errors %}
+    <div class="rounded p-3 bg-light-error-container dark:bg-dark-error-container text-light-on-error-container dark:text-dark-on-error-container text-body-sm">
+      {{ form.errors }}
+    </div>
+  {% endif %}
+
+  <form method="post" class="flex flex-col gap-gutter-md">
+    {% csrf_token %}
+    <label class="flex flex-col gap-1">
+      <span class="font-label text-label-md">Full Name</span>
+      <input type="text" name="full_name" value="{{ form.full_name.value|default:'' }}" required class="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container px-3 py-2 text-body-md">
+    </label>
+    <label class="flex flex-col gap-1">
+      <span class="font-label text-label-md">Email</span>
+      <input type="email" name="email" value="{{ form.email.value|default:'' }}" required class="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container px-3 py-2 text-body-md">
+    </label>
+    <label class="flex flex-col gap-1">
+      <span class="font-label text-label-md">Phone (optional)</span>
+      <input type="text" name="phone" value="{{ form.phone.value|default:'' }}" class="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container px-3 py-2 text-body-md">
+    </label>
+    <label class="flex flex-col gap-1">
+      <span class="font-label text-label-md">Password</span>
+      <input type="password" name="password" required class="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container px-3 py-2 text-body-md">
+    </label>
+    <label class="flex flex-col gap-1">
+      <span class="font-label text-label-md">Confirm Password</span>
+      <input type="password" name="confirm_password" required class="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container px-3 py-2 text-body-md">
+    </label>
+    <button type="submit" class="w-full py-2.5 rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-lg hover:bg-light-primary-container transition-colors">Create Account</button>
+  </form>
+</div>
+{% endblock %}
