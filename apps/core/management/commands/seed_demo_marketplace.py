@@ -436,7 +436,7 @@ class Command(BaseCommand):
             "products_existing": 0,
         }
 
-        # 1. Seed 10 Buyer Accounts (password: 999..)
+        # 1. Seed 10 Buyer Accounts (password: 999)
         for full_name, email in BUYERS:
             email_clean = email.strip().lower()
             user, created = User.objects.get_or_create(
@@ -444,7 +444,7 @@ class Command(BaseCommand):
                 defaults={"full_name": full_name, "is_active": True},
             )
             if created:
-                user.set_password("999..")
+                user.set_password("999")
                 user.save(update_fields=["password", "updated_at"])
                 summary["buyers_created"] += 1
             else:
@@ -452,7 +452,7 @@ class Command(BaseCommand):
             UserRole.objects.get_or_create(user=user, role=roles[Role.Code.CUSTOMER])
             CustomerProfile.objects.get_or_create(user=user)
 
-        # 2. Seed 5 Regular Seller Accounts (password: 888..)
+        # 2. Seed 5 Regular Seller Accounts (password: 888)
         seller_map = {}
         now = timezone.now()
         for full_name, email, store_name, store_slug, description in REGULAR_SELLERS:
@@ -462,7 +462,7 @@ class Command(BaseCommand):
                 defaults={"full_name": full_name, "is_active": True},
             )
             if created:
-                user.set_password("888..")
+                user.set_password("888")
                 user.save(update_fields=["password", "updated_at"])
                 summary["sellers_created"] += 1
             else:
@@ -481,11 +481,11 @@ class Command(BaseCommand):
             )
             seller_map[seller.slug] = seller
 
-        # 3. Grant Student Seller access to Nirjon and Tasmia (password: 777., retain buyer role)
+        # 3. Grant Student Seller access to Nirjon and Tasmia (password: 777, retain buyer role)
         for email, store_name, store_slug, description, _zone in STUDENT_SELLERS:
             email_clean = email.strip().lower()
             user = User.objects.get(email=email_clean)
-            user.set_password("777.")
+            user.set_password("777")
             user.save(update_fields=["password", "updated_at"])
             for role_code in (Role.Code.CUSTOMER, Role.Code.STUDENT, Role.Code.SELLER):
                 UserRole.objects.update_or_create(
