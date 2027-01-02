@@ -136,3 +136,45 @@ def test_seller_center_isolation_empty_state_and_stock_update(client):
     client.force_login(pending_user)
     assert client.get("/seller/dashboard/data/").status_code == 403
     assert client.get("/seller/inventory/data/").status_code == 403
+
+
+@pytest.mark.django_db
+def test_seller_sidebar_persists_across_seller_center(client):
+    """Seller Center sidebar stays visible across Dashboard, Inventory, Orders, Messages, and Products."""
+    seller = _make_approved_seller("nav@bdeal.test", "Nav Shop", "nav-shop")
+    buyer = User.objects.create_user(email="bnav@bdeal.test", password="StrongPassword!1", full_name="Buyer Nav")
+    order = Order.objects.create(
+        order_number="BD-NAV-1",
+        buyer=buyer,
+        idempotency_key="nav-idem-1",
+        payment_status=Order.PaymentStatus.PAID,
+        subtotal_amount=Decimal("50.00"),
+        total_amount=Decimal("50.00"),
+    )
+    sub = SellerOrder.objects.create(
+        order=order,
+        seller=seller,
+        sub_order_number="BD-NAV-1-S1",
+        subtotal_amount=Decimal("50.00"),
+        net_payable_amount=Decimal("50.00"),
+    )
+
+    client.force_login(seller.user)
+    for url in [
+        "/seller/dashboard/",
+        "/seller/inventory/",
+        "/seller/orders/",
+        f"/seller/orders/{sub.sub_order_number}/",
+        "/messages/",
+        "/seller/products/",
+    ]:
+        resp = client.get(url)
+        assert resp.status_code == 200, f"{url} returned {resp.status_code}"
+        html = resp.content.decode("utf-8")
+        assert 'aria-label="Seller Center"' in html, f"Sidebar missing on {url}"
+
+    # Buyer-only account should NOT get the Seller Center sidebar on /messages/
+    client.force_login(buyer)
+    buyer_msg = client.get("/messages/")
+    assert buyer_msg.status_code == 200
+    assert 'aria-label="Seller Center"' not in buyer_msg.content.decode("utf-8")

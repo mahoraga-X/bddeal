@@ -2,7 +2,7 @@
 {% block title %}Messages — BDeal{% endblock %}
 
 {% block content %}
-<div class="flex flex-col gap-gutter-lg">
+{% if seller %}<div class="sc-wrap">{% include "analytics/_seller_sidebar.html" %}<div class="min-w-0 flex flex-col gap-gutter-lg">{% else %}<div class="flex flex-col gap-gutter-lg">{% endif %}
   <h1 class="font-headline text-headline-lg">Messages</h1>
 
   {% if conversations %}
@@ -32,4 +32,5 @@
     {% include "components/empty_state.html" with icon="chat" title="No conversations yet" message="Start a conversation with a seller from any product or order page." action_url="/products/" action_label="Browse Products" %}
   {% endif %}
 </div>
+{% if seller %}</div>{% endif %}
 {% endblock %}

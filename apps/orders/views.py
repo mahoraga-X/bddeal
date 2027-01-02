@@ -649,7 +649,7 @@ def seller_order_list_view(request):
     return render(
         request,
         "orders/seller_order_list.html",
-        {"sub_orders": sub_orders, "seller": seller, "active_nav": "seller"},
+        {"sub_orders": sub_orders, "seller": seller, "seller_nav": "orders", "active_nav": "seller"},
     )
 
 
@@ -758,7 +758,13 @@ def seller_order_detail_view(request, sub_order_number: str):
     return render(
         request,
         "orders/seller_order_detail.html",
-        {"sub_order": sub_order, "shipment": shipment, "active_nav": "seller"},
+        {
+            "sub_order": sub_order,
+            "shipment": shipment,
+            "seller": seller,
+            "seller_nav": "orders",
+            "active_nav": "seller",
+        },
     )
 
 

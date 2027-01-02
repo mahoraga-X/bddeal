@@ -3,7 +3,9 @@
 {% block title %}Manage {{ sub_order.sub_order_number }} — BDeal{% endblock %}
 
 {% block content %}
-<div class="flex flex-col gap-gutter-lg">
+<div class="sc-wrap">
+  {% include "analytics/_seller_sidebar.html" %}
+  <div class="min-w-0 flex flex-col gap-gutter-lg">
   <div class="flex flex-wrap items-center justify-between gap-4">
     <div>
       <a href="{% url 'orders:seller_order_list' %}" class="font-label text-label-sm text-light-primary dark:text-dark-primary hover:underline">← All Seller Orders</a>
@@ -58,6 +60,7 @@
         <p class="text-body-md">{{ item.quantity }} × {{ item.product_title_snapshot }} — {{ item.line_total|bdt }}</p>
       {% endfor %}
     </section>
+  </div>
   </div>
 </div>
 {% endblock %}

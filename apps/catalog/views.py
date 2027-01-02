@@ -372,7 +372,7 @@ def seller_product_list(request):
     return render(
         request,
         "catalog/seller_product_list.html",
-        {"products": products, "seller": seller, "active_nav": "seller"},
+        {"products": products, "seller": seller, "seller_nav": "inventory", "active_nav": "seller"},
     )
 
 
@@ -424,7 +424,7 @@ def seller_product_create(request):
     return render(
         request,
         "catalog/seller_product_form.html",
-        {"form": form, "mode": "create", "active_nav": "seller"},
+        {"form": form, "mode": "create", "seller": seller, "seller_nav": "inventory", "active_nav": "seller"},
     )
 
 
@@ -492,7 +492,14 @@ def seller_product_edit(request, product_id: int):
     return render(
         request,
         "catalog/seller_product_form.html",
-        {"form": form, "product": product, "mode": "edit", "active_nav": "seller"},
+        {
+            "form": form,
+            "product": product,
+            "mode": "edit",
+            "seller": seller,
+            "seller_nav": "inventory",
+            "active_nav": "seller",
+        },
     )
 
 

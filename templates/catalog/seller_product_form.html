@@ -2,7 +2,10 @@
 {% block title %}{% if mode == 'edit' %}Edit Product{% else %}New Product{% endif %} — BDeal{% endblock %}
 
 {% block content %}
-<div class="max-w-2xl w-full mx-auto rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant/60 dark:border-dark-outline-variant/60 p-gutter-lg md:p-gutter-xl flex flex-col gap-gutter-md">
+<div class="sc-wrap">
+  {% include "analytics/_seller_sidebar.html" %}
+  <div class="min-w-0">
+    <div class="max-w-2xl w-full rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant/60 dark:border-dark-outline-variant/60 p-gutter-lg md:p-gutter-xl flex flex-col gap-gutter-md">
   <h1 class="font-headline text-headline-md">{% if mode == 'edit' %}Edit Product{% else %}Create New Product{% endif %}</h1>
 
   {% if form.errors %}
@@ -67,5 +70,7 @@
       <a href="{% url 'catalog:seller_product_list' %}" class="px-4 py-2.5 rounded border border-light-outline-variant dark:border-dark-outline-variant font-label text-label-md">Cancel</a>
     </div>
   </form>
+    </div>
+  </div>
 </div>
 {% endblock %}

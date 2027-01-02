@@ -34,6 +34,13 @@ def _can_access_conversation(user, conv: Conversation) -> bool:
     return bool(is_admin and (conv.is_reported or conv.support_escalated))
 
 
+def _approved_seller_profile(user):
+    sp = getattr(user, "seller_profile", None)
+    if sp and sp.verification_status == SellerProfile.VerificationStatus.APPROVED:
+        return sp
+    return None
+
+
 @login_required
 def inbox_view(request):
     """List conversations where the signed-in user is buyer or seller."""
@@ -42,8 +49,16 @@ def inbox_view(request):
         .select_related("buyer", "seller", "product", "seller_order")
         .order_by("-last_message_at", "-created_at")
     )
+    seller = _approved_seller_profile(request.user)
     return render(
-        request, "messaging/inbox.html", {"conversations": convs, "active_nav": "messages"}
+        request,
+        "messaging/inbox.html",
+        {
+            "conversations": convs,
+            "seller": seller,
+            "seller_nav": "messages",
+            "active_nav": "messages",
+        },
     )
 
 
@@ -139,6 +154,8 @@ def conversation_detail_view(request, conv_id: int):
             "has_warning": has_warning,
             "is_buyer": request.user.id == conv.buyer_id,
             "is_seller": request.user.id == conv.seller.user_id,
+            "seller": _approved_seller_profile(request.user),
+            "seller_nav": "messages",
             "active_nav": "messages",
         },
     )

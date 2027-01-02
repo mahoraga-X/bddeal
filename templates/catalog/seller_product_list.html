@@ -3,7 +3,9 @@
 {% block title %}Seller Products — BDeal{% endblock %}
 
 {% block content %}
-<div class="flex flex-col gap-gutter-lg">
+<div class="sc-wrap">
+  {% include "analytics/_seller_sidebar.html" %}
+  <div class="min-w-0 flex flex-col gap-gutter-lg">
   <div class="flex flex-wrap items-center justify-between gap-4">
     <div>
       <h1 class="font-headline text-headline-lg">Manage Products</h1>
@@ -66,5 +68,6 @@
   {% else %}
     {% include "components/empty_state.html" with icon="inventory_2" title="No listings yet" message="Create your first product listing to start selling." action_url="/seller/products/new/" action_label="Create Product" %}
   {% endif %}
+  </div>
 </div>
 {% endblock %}
