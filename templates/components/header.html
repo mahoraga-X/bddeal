@@ -1,89 +1,158 @@
 {% load bdeal_extras %}
-<header class="sticky top-0 z-30 bg-light-surface-container-lowest dark:bg-dark-surface-container-low border-b border-light-outline-variant/60 dark:border-dark-outline-variant/60">
-  <div class="max-w-7xl mx-auto px-gutter-md md:px-page-margin h-16 flex items-center justify-between gap-gutter-md">
-    <a href="{% url 'catalog:home' %}" class="flex items-center gap-gutter-sm shrink-0">
-      <span class="w-9 h-9 rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary flex items-center justify-center font-headline text-title-lg">B</span>
-      <span class="font-headline text-headline-sm text-light-on-surface dark:text-dark-on-surface">BDeal</span>
+<!-- A. Announcement bar -->
+<div class="bd-announcement w-full text-center text-[13px] py-2 px-4 flex items-center justify-center gap-2 font-medium">
+  <span class="material-symbols-outlined text-[15px] bd-accent-text" aria-hidden="true">auto_awesome</span>
+  <span>Fresh finds, better prices.</span>
+  <a href="{% url 'catalog:deals' %}" class="underline underline-offset-2 font-semibold bd-accent-text hover:opacity-80 inline-flex items-center gap-0.5">
+    <span>Explore deals</span>
+    <span class="material-symbols-outlined text-[14px]" aria-hidden="true">arrow_forward</span>
+  </a>
+</div>
+
+<header class="sticky top-0 z-30 bd-header-surface border-b">
+  <!-- B. Main header (one row) -->
+  <div class="max-w-7xl mx-auto px-4 md:px-6 h-[72px] flex items-center justify-between gap-4">
+    <!-- 1. Logo -->
+    <a href="{% url 'catalog:home' %}" class="flex items-center gap-2.5 shrink-0">
+      <span class="w-9 h-9 rounded-xl bd-primary-btn flex items-center justify-center shadow-sm" aria-hidden="true">
+        <svg viewBox="0 0 24 24" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M6 8h12l1 12H5L6 8Z" />
+          <path d="M9 8V6a3 3 0 0 1 6 0v2" />
+          <path d="m9.5 14 1.8 1.8 3.7-3.6" />
+        </svg>
+      </span>
+      <span class="text-[22px] font-extrabold tracking-tight" style="color: var(--bd-text);">BDeal</span>
     </a>
 
-    <!-- Search Bar -->
-    <form action="{% url 'catalog:product_list' %}" method="get" class="flex-1 max-w-xl hidden sm:flex items-center relative">
-      <span class="material-symbols-outlined text-[20px] text-light-on-surface-variant dark:text-dark-on-surface-variant absolute left-3.5 pointer-events-none" aria-hidden="true">search</span>
-      <input id="desktop-search-input" name="q" type="search" value="{{ request.GET.q|default:'' }}" placeholder="Search clothing, electronics, textbooks, second-hand..." class="w-full rounded-full border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container pl-10 pr-10 py-2 text-body-md text-light-on-surface dark:text-dark-on-surface placeholder:text-light-on-surface-variant/70 dark:placeholder:text-dark-on-surface-variant/70 focus:bg-light-surface-container-lowest dark:focus:bg-dark-surface-container-high focus:border-light-primary dark:focus:border-dark-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-light-primary">
-      <button type="button" hidden data-voice-search data-voice-target="desktop-search-input" aria-label="Voice search" title="Voice search" class="absolute right-3 text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-primary dark:hover:text-dark-primary">
-        <span class="material-symbols-outlined text-[18px]" aria-hidden="true">mic</span>
+    <!-- 2. Wide search field with embedded purple Search button -->
+    <form action="{% url 'catalog:product_list' %}" method="get" class="flex-1 max-w-2xl hidden sm:flex items-center relative">
+      <span class="material-symbols-outlined text-[20px] bd-secondary-text absolute left-4 pointer-events-none" aria-hidden="true">search</span>
+      <input
+        id="desktop-search-input"
+        name="q"
+        type="search"
+        value="{{ request.GET.q|default:'' }}"
+        placeholder="Search products, brands and categories…"
+        class="w-full h-11 rounded-xl border bd-search-box pl-11 pr-28 text-[14px] focus:outline-none focus:ring-2 focus:ring-[#7548E4]/40 focus:border-[#7548E4]"
+        style="color: var(--bd-text);"
+      >
+      <button type="submit" class="absolute right-1.5 h-8 px-4 rounded-lg bd-primary-btn text-[13px] font-semibold transition-colors">
+        Search
       </button>
     </form>
 
-    <!-- Desktop Nav -->
-    <nav aria-label="Primary" class="hidden md:flex items-center gap-gutter-md shrink-0">
-      <a href="{% url 'catalog:product_list' %}" class="font-label text-label-lg {% if active_nav == 'shop' %}text-light-primary dark:text-dark-primary{% else %}text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface{% endif %} transition-colors duration-state-change">Shop</a>
-      <a href="{% url 'catalog:student_marketplace' %}" class="font-label text-label-lg {% if active_nav == 'student' %}text-light-primary dark:text-dark-primary{% else %}text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface{% endif %} transition-colors duration-state-change">Student</a>
-      <a href="{% url 'catalog:secondhand_marketplace' %}" class="font-label text-label-lg {% if active_nav == 'secondhand' %}text-light-primary dark:text-dark-primary{% else %}text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface{% endif %} transition-colors duration-state-change">2nd Hand</a>
-      <a href="{% url 'messaging:wanted_board' %}" class="font-label text-label-lg {% if active_nav == 'wanted' %}text-light-primary dark:text-dark-primary{% else %}text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface{% endif %} transition-colors duration-state-change">Wanted</a>
-      <a href="{% url 'assistant:chat' %}" class="inline-flex items-center gap-1 font-label text-label-md px-2.5 py-1 rounded-full bg-light-surface-variant/60 dark:bg-dark-surface-variant/60 text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-variant dark:hover:bg-dark-surface-variant transition-colors">
-        <span class="material-symbols-outlined text-[16px] text-light-primary dark:text-dark-primary" aria-hidden="true">auto_awesome</span>
-        <span>AI</span>
-      </a>
-
-      {% if user.is_authenticated %}
-        <a href="{% url 'orders:order_list' %}" class="font-label text-label-lg {% if active_nav == 'orders' %}text-light-primary dark:text-dark-primary{% else %}text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface{% endif %} transition-colors duration-state-change">Orders</a>
-        <a href="{% url 'messaging:inbox' %}" class="relative font-label text-label-lg {% if active_nav == 'messages' %}text-light-primary dark:text-dark-primary{% else %}text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface{% endif %} flex items-center gap-1">
-          <span>Messages</span>
-          {% if header_unread_messages > 0 %}
-            <span class="inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-sm tabular-nums">{{ header_unread_messages }}</span>
-          {% endif %}
-        </a>
-        {% if user|has_role:"seller" %}
-          <a href="{% url 'analytics:seller_dashboard' %}" class="font-label text-label-md px-3 py-1.5 rounded-full bg-light-surface-container-low dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container dark:hover:bg-dark-surface-container-high transition-colors">Seller Hub</a>
-        {% endif %}
-        {% if user|has_role:"admin" or user.is_superuser %}
-          <a href="{% url 'analytics:admin_dashboard' %}" class="font-label text-label-md px-3 py-1.5 rounded-full bg-light-tertiary/10 dark:bg-dark-tertiary/15 text-light-tertiary dark:text-dark-tertiary hover:opacity-90 transition-colors">Admin</a>
-        {% endif %}
-        <a href="{% url 'messaging:notifications' %}" aria-label="Notifications" class="relative inline-flex items-center justify-center w-9 h-9 rounded-full hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container transition-colors">
-          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">notifications</span>
-          {% if header_unread_notifications > 0 %}
-            <span class="absolute -top-0.5 -right-0.5 inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full bg-light-error dark:bg-dark-error text-light-on-error dark:text-dark-on-error font-label text-[11px] tabular-nums">{{ header_unread_notifications }}</span>
-          {% endif %}
-        </a>
-      {% endif %}
-
-      <a href="{% url 'orders:cart_detail' %}" aria-label="Shopping cart" class="relative inline-flex items-center justify-center w-9 h-9 rounded-full hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container transition-colors">
-        <span class="material-symbols-outlined text-[22px]" aria-hidden="true">shopping_bag</span>
-        {% if header_cart_count > 0 %}
-          <span class="absolute -top-0.5 -right-0.5 inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-[11px] tabular-nums">{{ header_cart_count }}</span>
-        {% endif %}
-      </a>
-
-      <button type="button" data-theme-toggle aria-label="Toggle dark mode" aria-pressed="false" class="inline-flex items-center justify-center w-9 h-9 rounded-full hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container transition-colors">
-        <span data-theme-icon class="material-symbols-outlined text-[20px]" aria-hidden="true">dark_mode</span>
+    <!-- Right icons & account -->
+    <div class="flex items-center gap-2 md:gap-2.5 shrink-0">
+      <!-- 3. Light/dark mode toggle in bordered rounded square -->
+      <button
+        type="button"
+        data-theme-toggle
+        aria-label="Toggle color theme"
+        aria-pressed="true"
+        class="w-10 h-10 rounded-xl border bd-border inline-flex items-center justify-center hover:opacity-80 transition-opacity"
+        style="background-color: var(--bd-search-bg); color: var(--bd-text);"
+      >
+        <span data-theme-icon class="material-symbols-outlined text-[20px]" aria-hidden="true">light_mode</span>
       </button>
 
+      <!-- 4. Wishlist (heart) icon -->
+      <a href="{% url 'orders:wishlist' %}" aria-label="Wishlist" title="Wishlist" class="w-10 h-10 rounded-xl inline-flex items-center justify-center hover:opacity-80 transition-opacity" style="color: var(--bd-text);">
+        <span class="material-symbols-outlined text-[21px]" aria-hidden="true">favorite</span>
+      </a>
+
+      <!-- 5. Messages (chat bubble) icon with unread count when > 0 -->
+      <a href="{% url 'messaging:inbox' %}" aria-label="Messages" title="Messages" class="relative w-10 h-10 rounded-xl inline-flex items-center justify-center hover:opacity-80 transition-opacity" style="color: var(--bd-text);">
+        <span class="material-symbols-outlined text-[21px]" aria-hidden="true">chat_bubble</span>
+        {% if header_unread_messages > 0 %}
+          <span class="absolute top-1 right-1 inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full bd-primary-btn text-[11px] font-bold tabular-nums">{{ header_unread_messages }}</span>
+        {% endif %}
+      </a>
+
+      <!-- 6. Cart icon with item count when > 0 -->
+      <a href="{% url 'orders:cart_detail' %}" aria-label="Shopping cart" title="Cart" class="relative w-10 h-10 rounded-xl inline-flex items-center justify-center hover:opacity-80 transition-opacity" style="color: var(--bd-text);">
+        <span class="material-symbols-outlined text-[22px]" aria-hidden="true">shopping_cart</span>
+        {% if header_cart_count > 0 %}
+          <span class="absolute top-1 right-1 inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full bd-primary-btn text-[11px] font-bold tabular-nums">{{ header_cart_count }}</span>
+        {% endif %}
+      </a>
+
+      <!-- 7. Thin vertical divider -->
+      <span class="hidden sm:block h-6 w-px mx-1" style="background-color: var(--bd-border);" aria-hidden="true"></span>
+
+      <!-- 8. User icon and Sign in (or profile when signed in) -->
       {% if user.is_authenticated %}
-        <a href="{% url 'accounts:profile' %}" aria-label="Account profile" class="inline-flex items-center justify-center w-9 h-9 rounded-full bg-light-surface-variant dark:bg-dark-surface-variant text-light-on-surface dark:text-dark-on-surface font-label text-label-md border border-light-outline-variant dark:border-dark-outline-variant">
-          {{ user.full_name|slice:":1"|upper }}
+        <a href="{% url 'accounts:profile' %}" class="inline-flex items-center gap-2 px-2.5 h-10 rounded-xl hover:opacity-85 transition-opacity" style="color: var(--bd-text);">
+          <span class="w-8 h-8 rounded-full bd-pill border inline-flex items-center justify-center text-[13px] font-bold">
+            {{ user.full_name|slice:":1"|upper }}
+          </span>
+          <span class="hidden lg:inline text-[14px] font-semibold max-w-[120px] truncate">{{ user.full_name }}</span>
         </a>
       {% else %}
-        <a href="{% url 'accounts:login' %}" class="px-3.5 py-1.5 rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-md hover:bg-light-primary-container transition-colors">Sign In</a>
+        <a href="{% url 'accounts:login' %}" class="inline-flex items-center gap-1.5 px-2.5 h-10 rounded-xl text-[14px] font-semibold hover:opacity-80 transition-opacity" style="color: var(--bd-text);">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">person</span>
+          <span>Sign in</span>
+        </a>
       {% endif %}
-    </nav>
-
-    <!-- Mobile quick actions -->
-    <div class="flex md:hidden items-center gap-2">
-      <a href="{% url 'assistant:chat' %}" aria-label="AI Assistant" class="inline-flex items-center justify-center w-9 h-9 rounded-full bg-light-surface-variant/60 dark:bg-dark-surface-variant/60 text-light-primary dark:text-dark-primary">
-        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">auto_awesome</span>
-      </a>
-      <button type="button" data-theme-toggle aria-label="Toggle dark mode" aria-pressed="false" class="inline-flex items-center justify-center w-9 h-9 rounded-full hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container">
-        <span data-theme-icon class="material-symbols-outlined text-[20px]" aria-hidden="true">dark_mode</span>
-      </button>
     </div>
   </div>
 
   <!-- Mobile Search Row -->
-  <div class="sm:hidden px-gutter-md pb-3">
+  <div class="sm:hidden px-4 pb-3">
     <form action="{% url 'catalog:product_list' %}" method="get" class="relative flex items-center">
-      <span class="material-symbols-outlined text-[18px] text-light-on-surface-variant dark:text-dark-on-surface-variant absolute left-3.5 pointer-events-none" aria-hidden="true">search</span>
-      <input name="q" type="search" value="{{ request.GET.q|default:'' }}" placeholder="Search BDeal marketplace..." class="w-full rounded-full border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container pl-10 pr-4 py-2 text-body-md text-light-on-surface dark:text-dark-on-surface focus:bg-light-surface-container-lowest dark:focus:bg-dark-surface-container-high focus:border-light-primary focus:outline-none">
+      <span class="material-symbols-outlined text-[18px] bd-secondary-text absolute left-3.5 pointer-events-none" aria-hidden="true">search</span>
+      <input name="q" type="search" value="{{ request.GET.q|default:'' }}" placeholder="Search products, brands and categories…" class="w-full h-10 rounded-xl border bd-search-box pl-10 pr-20 text-[13px] focus:outline-none focus:border-[#7548E4]" style="color: var(--bd-text);">
+      <button type="submit" class="absolute right-1 h-8 px-3 rounded-lg bd-primary-btn text-[12px] font-semibold">Search</button>
     </form>
+  </div>
+
+  <!-- C. Category navigation (second row) -->
+  <div class="border-t bd-border">
+    <div class="max-w-7xl mx-auto px-4 md:px-6 h-12 flex items-center justify-between gap-4 overflow-x-auto">
+      <div class="flex items-center gap-5 shrink-0">
+        <!-- All Categories dropdown -->
+        <div class="relative group">
+          <button type="button" id="all-categories-btn" onclick="document.getElementById('all-categories-menu').toggleAttribute('hidden')" class="inline-flex items-center gap-2 text-[13px] font-semibold whitespace-nowrap py-2" style="color: var(--bd-text);">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">grid_view</span>
+            <span>All Categories</span>
+            <span class="material-symbols-outlined text-[16px] bd-secondary-text" aria-hidden="true">expand_more</span>
+          </button>
+          <div id="all-categories-menu" hidden class="fixed md:absolute left-4 md:left-0 top-auto mt-1 w-56 rounded-xl border bd-card shadow-xl py-2 z-50">
+            <a href="{% url 'catalog:product_list' %}?category=clothing" class="block px-4 py-2 text-[13px] hover:opacity-80">Clothing</a>
+            <a href="{% url 'catalog:product_list' %}?category=electronics" class="block px-4 py-2 text-[13px] hover:opacity-80">Electronics</a>
+            <a href="{% url 'catalog:product_list' %}?category=kitchen-fittings" class="block px-4 py-2 text-[13px] hover:opacity-80">Kitchen Fittings</a>
+            <a href="{% url 'catalog:product_list' %}?category=accessories" class="block px-4 py-2 text-[13px] hover:opacity-80">Accessories</a>
+            <a href="{% url 'catalog:product_list' %}?category=ornaments" class="block px-4 py-2 text-[13px] hover:opacity-80">Ornaments</a>
+            <a href="{% url 'catalog:product_list' %}?category=home-decor" class="block px-4 py-2 text-[13px] hover:opacity-80">Home Decor</a>
+            <a href="{% url 'catalog:product_list' %}?category=textbooks-study" class="block px-4 py-2 text-[13px] hover:opacity-80">Textbooks &amp; Study</a>
+            <a href="{% url 'catalog:product_list' %}?category=stationery" class="block px-4 py-2 text-[13px] hover:opacity-80">Stationery</a>
+            <div class="my-1 border-t bd-border"></div>
+            <a href="{% url 'catalog:student_marketplace' %}" class="block px-4 py-2 text-[13px] font-semibold bd-accent-text hover:opacity-80">Student Marketplace</a>
+          </div>
+        </div>
+
+        <span class="h-5 w-px shrink-0" style="background-color: var(--bd-border);" aria-hidden="true"></span>
+
+        <nav aria-label="Categories" class="flex items-center gap-5 text-[13px] font-medium whitespace-nowrap">
+          <a href="{% url 'catalog:product_list' %}?category=clothing" class="bd-secondary-text hover:opacity-100 transition-opacity">Clothing</a>
+          <a href="{% url 'catalog:product_list' %}?category=electronics" class="bd-secondary-text hover:opacity-100 transition-opacity">Electronics</a>
+          <a href="{% url 'catalog:product_list' %}?category=kitchen-fittings" class="bd-secondary-text hover:opacity-100 transition-opacity">Kitchen Fittings</a>
+          <a href="{% url 'catalog:product_list' %}?category=accessories" class="bd-secondary-text hover:opacity-100 transition-opacity">Accessories</a>
+          <a href="{% url 'catalog:product_list' %}?category=ornaments" class="bd-secondary-text hover:opacity-100 transition-opacity">Ornaments</a>
+          <a href="{% url 'catalog:product_list' %}?category=home-decor" class="bd-secondary-text hover:opacity-100 transition-opacity">Home Decor</a>
+        </nav>
+      </div>
+
+      <div class="flex items-center gap-4 shrink-0">
+        <a href="{% url 'catalog:secondhand_marketplace' %}" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bd-pill border text-[13px] font-semibold whitespace-nowrap hover:opacity-90 transition-opacity">
+          <span class="material-symbols-outlined text-[15px]" aria-hidden="true">autorenew</span>
+          <span>Secondhand</span>
+        </a>
+        <a href="{% if user.is_authenticated and user|has_role:'seller' %}{% url 'analytics:seller_dashboard' %}{% else %}{% url 'accounts:register_seller' %}{% endif %}" class="inline-flex items-center gap-1.5 text-[13px] font-medium bd-secondary-text hover:opacity-100 whitespace-nowrap transition-opacity">
+          <span class="material-symbols-outlined text-[16px]" aria-hidden="true">storefront</span>
+          <span>Seller Center</span>
+          <span class="material-symbols-outlined text-[14px]" aria-hidden="true">open_in_new</span>
+        </a>
+      </div>
+    </div>
   </div>
 </header>

@@ -2,7 +2,9 @@
 
 from datetime import timedelta
 from decimal import Decimal
+from pathlib import Path
 
+from django.conf import settings
 from django.db import transaction
 from django.db.models import Exists, OuterRef, Q
 from django.utils import timezone
@@ -84,16 +86,36 @@ def get_product_available_stock(product: Product) -> int:
 
 
 def enrich_products(products) -> list[Product]:
-    """Attach display attributes (effective price, real previous price, stock, image) to products."""
+    """Attach display attributes (effective price, real previous price, badges, stock, image) to products."""
     product_list = list(products)
     if not product_list:
         return product_list
     flash_map = get_active_flash_prices([p.id for p in product_list])
+    static_products_dir = Path(settings.BASE_DIR) / "static" / "images" / "products"
+    now = timezone.now()
 
     for product in product_list:
         images = list(product.images.all())
-        product.primary_image_url = images[0].image.url if images else ""
-        product.available_stock_count = get_product_available_stock(product)
+        if images:
+            product.primary_image_url = images[0].image.url
+        else:
+            static_jpg = static_products_dir / f"{product.slug}.jpg"
+            static_png = static_products_dir / f"{product.slug}.png"
+            if static_jpg.exists():
+                product.primary_image_url = f"{settings.STATIC_URL}images/products/{product.slug}.jpg"
+            elif static_png.exists():
+                product.primary_image_url = f"{settings.STATIC_URL}images/products/{product.slug}.png"
+            else:
+                product.primary_image_url = ""
+
+        avail = get_product_available_stock(product)
+        product.available_stock_count = avail
+        if avail <= 0:
+            product.stock_state = "out_of_stock"
+        elif avail <= max(1, product.low_stock_threshold):
+            product.stock_state = "low_stock"
+        else:
+            product.stock_state = "in_stock"
 
         flash_price = flash_map.get(product.id)
         if flash_price is not None and flash_price < product.price:
@@ -108,6 +130,24 @@ def enrich_products(products) -> list[Product]:
                     higher_prev = entry.new_price
                     break
             product.previous_higher_price = higher_prev
+
+        product.discount_pct = 0
+        if product.previous_higher_price and product.previous_higher_price > product.effective_price:
+            ratio = (product.previous_higher_price - product.effective_price) / product.previous_higher_price
+            product.discount_pct = round(float(ratio) * 100)
+
+        if product.discount_pct > 0:
+            product.badge_kind = "discount"
+            product.badge_label = f"−{product.discount_pct}%"
+        elif product.sales_count >= 10:
+            product.badge_kind = "bestseller"
+            product.badge_label = "Bestseller"
+        elif product.created_at and (now - product.created_at) <= timedelta(days=14):
+            product.badge_kind = "new"
+            product.badge_label = "New"
+        else:
+            product.badge_kind = ""
+            product.badge_label = ""
     return product_list
 
 

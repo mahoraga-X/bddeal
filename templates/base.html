@@ -1,11 +1,12 @@
 {% load static %}
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="dark">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>{% block title %}BDeal — Multi-Vendor Marketplace{% endblock %}</title>
   <script src="{% static 'js/theme.js' %}"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=Mulish:wght@600;700&display=swap" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=Source+Code+Pro:wght@500&display=swap" rel="stylesheet">
@@ -13,13 +14,13 @@
   <link rel="stylesheet" href="{% static 'css/app.css' %}">
   {% block extra_head %}{% endblock %}
 </head>
-<body class="min-h-screen bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface font-body flex flex-col transition-colors duration-state-change">
-  <a href="#main-content" class="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:px-4 focus:py-2 focus:rounded focus:bg-light-primary focus:text-light-on-primary">Skip to main content</a>
+<body class="min-h-screen flex flex-col transition-colors duration-state-change">
+  <a href="#main-content" class="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:px-4 focus:py-2 focus:rounded bd-primary-btn">Skip to main content</a>
 
   {% include "components/header.html" %}
   {% include "components/alerts.html" %}
 
-  <main id="main-content" class="flex-1 max-w-7xl w-full mx-auto px-gutter-md md:px-page-margin pt-gutter-lg pb-24 md:pb-section flex flex-col gap-gutter-xl">
+  <main id="main-content" class="flex-1 max-w-7xl w-full mx-auto px-4 md:px-6 pt-6 pb-24 md:pb-12 flex flex-col gap-10">
     {% block content %}{% endblock %}
   </main>
 

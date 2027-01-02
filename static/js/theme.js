@@ -11,6 +11,7 @@
     const toggleButtons = document.querySelectorAll("[data-theme-toggle]");
     toggleButtons.forEach((btn) => {
       btn.setAttribute("aria-pressed", theme === "dark" ? "true" : "false");
+      btn.setAttribute("title", theme === "dark" ? "Switch to light mode" : "Switch to dark mode");
       const icon = btn.querySelector("[data-theme-icon]");
       if (icon) {
         icon.textContent = theme === "dark" ? "light_mode" : "dark_mode";
@@ -23,9 +24,8 @@
     if (saved === "dark" || saved === "light") {
       return saved;
     }
-    return window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches
-      ? "dark"
-      : "light";
+    // Dark mode is the default per BDeal homepage spec
+    return "dark";
   }
 
   applyTheme(getPreferredTheme());

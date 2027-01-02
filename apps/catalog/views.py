@@ -117,12 +117,16 @@ def _apply_catalog_filters(request, qs):
 def home_view(request):
     """Home page / Normal Marketplace overview powered strictly by database records."""
     categories = Category.objects.filter(is_active=True, parent__isnull=True)[:6]
-    featured_qs = (
-        published_products_qs().filter(is_normal=True).order_by("-sales_count", "-rating_avg")[:8]
+    # Prefer products that have local images first, then by sales/rating, keeping 8 real DB cards
+    all_featured = list(
+        published_products_qs().filter(is_normal=True).order_by("-sales_count", "-rating_avg", "-created_at")
     )
-    featured_products = enrich_products(featured_qs)
-    flash_deal = get_active_flash_deal()
+    enriched_all = enrich_products(all_featured)
+    with_images = [p for p in enriched_all if p.primary_image_url]
+    without_images = [p for p in enriched_all if not p.primary_image_url]
+    featured_products = (with_images + without_images)[:8]
 
+    flash_deal = get_active_flash_deal()
     recommendations = get_personalized_recommendations(request.user, limit=4)
     recently_viewed_products = []
     if request.user.is_authenticated:

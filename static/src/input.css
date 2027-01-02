@@ -2,7 +2,58 @@
 @tailwind components;
 @tailwind utilities;
 
+:root {
+  --bd-bg: #FAF8FF;
+  --bd-surface: #FFFFFF;
+  --bd-search-bg: #F4F0FB;
+  --bd-announcement-bg: #F0EAFF;
+  --bd-pill-bg: #F0EAFF;
+  --bd-hero-bg: #F0EAFF;
+  --bd-border: #E2DAF0;
+  --bd-primary: #7548E4;
+  --bd-primary-hover: #6336D4;
+  --bd-accent: #5B2FC9;
+  --bd-text: #1E1830;
+  --bd-text-secondary: #5F5672;
+  --bd-star: #FFBD66;
+  --bd-in-stock-bg: #D0FAE5;
+  --bd-in-stock-text: #004F3B;
+  --bd-low-stock-bg: #FEF3C6;
+  --bd-low-stock-text: #7B3306;
+  --bd-new-bg: #E6F5ED;
+  --bd-new-text: #246548;
+  --bd-font-sans: "Plus Jakarta Sans", "Manrope", "Instrument Sans", sans-serif;
+}
+
+.dark {
+  --bd-bg: #15111E;
+  --bd-surface: #201A2B;
+  --bd-search-bg: #292135;
+  --bd-announcement-bg: #33254E;
+  --bd-pill-bg: #33254E;
+  --bd-hero-bg: #2C2041;
+  --bd-border: #3D354B;
+  --bd-primary: #7548E4;
+  --bd-primary-hover: #8358EC;
+  --bd-accent: #C8ADFF;
+  --bd-text: #F4EFFF;
+  --bd-text-secondary: #C2B8D2;
+  --bd-star: #FFBD66;
+  --bd-in-stock-bg: #D0FAE5;
+  --bd-in-stock-text: #004F3B;
+  --bd-low-stock-bg: #FEF3C6;
+  --bd-low-stock-text: #7B3306;
+  --bd-new-bg: #E6F5ED;
+  --bd-new-text: #246548;
+}
+
 @layer base {
+  body {
+    font-family: var(--bd-font-sans);
+    background-color: var(--bd-bg);
+    color: var(--bd-text);
+  }
+
   .material-symbols-outlined {
     display: inline-block;
     width: 1em;
@@ -18,4 +69,91 @@
   [hidden] {
     display: none !important;
   }
+}
+
+.bd-announcement {
+  background-color: var(--bd-announcement-bg);
+  color: var(--bd-text);
+}
+
+.bd-header-surface {
+  background-color: var(--bd-surface);
+  border-color: var(--bd-border);
+}
+
+.bd-search-box {
+  background-color: var(--bd-search-bg);
+  border-color: var(--bd-border);
+  color: var(--bd-text);
+}
+
+.bd-pill {
+  background-color: var(--bd-pill-bg);
+  color: var(--bd-accent);
+  border-color: var(--bd-border);
+}
+
+.bd-hero {
+  background-color: var(--bd-hero-bg);
+  border-color: var(--bd-border);
+}
+
+.bd-hero-fade {
+  background: linear-gradient(90deg, var(--bd-hero-bg) 0%, transparent 28%, transparent 100%);
+}
+
+.bd-card {
+  background-color: var(--bd-surface);
+  border-color: var(--bd-border);
+  color: var(--bd-text);
+}
+
+.bd-border {
+  border-color: var(--bd-border);
+}
+
+.bd-primary-btn {
+  background-color: var(--bd-primary);
+  color: #FFFFFF;
+}
+
+.bd-primary-btn:hover {
+  background-color: var(--bd-primary-hover);
+}
+
+.bd-accent-text {
+  color: var(--bd-accent);
+}
+
+.bd-secondary-text {
+  color: var(--bd-text-secondary);
+}
+
+.bd-star {
+  color: var(--bd-star);
+}
+
+.bd-stock-in {
+  background-color: var(--bd-in-stock-bg);
+  color: var(--bd-in-stock-text);
+}
+
+.bd-stock-low {
+  background-color: var(--bd-low-stock-bg);
+  color: var(--bd-low-stock-text);
+}
+
+.bd-badge-new {
+  background-color: var(--bd-new-bg);
+  color: var(--bd-new-text);
+}
+
+.bd-badge-discount {
+  background-color: var(--bd-primary);
+  color: #FFFFFF;
+}
+
+.bd-badge-bestseller {
+  background-color: var(--bd-pill-bg);
+  color: var(--bd-accent);
 }
