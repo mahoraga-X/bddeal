@@ -1,58 +1,71 @@
 {% load bdeal_extras %}
-<article class="h-full rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant/60 dark:border-dark-outline-variant/60 overflow-hidden flex flex-col hover:shadow-md transition-shadow duration-state-change">
-  <a href="{% url 'catalog:product_detail' product.slug %}" class="relative aspect-square bg-light-surface-container-low dark:bg-dark-surface-container block overflow-hidden">
-    {% if product.primary_image_url %}
-      <img src="{{ product.primary_image_url }}" alt="{{ product.title }}" class="w-full h-full object-cover">
-    {% else %}
-      <div class="w-full h-full flex flex-col items-center justify-center text-light-on-surface-variant dark:text-dark-on-surface-variant gap-2 p-4">
-        <span class="material-symbols-outlined text-[40px]" aria-hidden="true">inventory_2</span>
-        <span class="font-label text-label-sm text-center line-clamp-1">{{ product.category.name }}</span>
-      </div>
+<article class="h-full rounded-2xl border bd-card overflow-hidden flex flex-col hover:border-[#7548E4]/70 transition-colors">
+  <!-- Square photo + badge + heart -->
+  <div class="relative aspect-square overflow-hidden" style="background-color: var(--bd-search-bg);">
+    <a href="{% url 'catalog:product_detail' product.slug %}" class="block w-full h-full">
+      {% if product.primary_image_url %}
+        <img src="{{ product.primary_image_url }}" alt="{{ product.title }}" class="w-full h-full object-cover hover:scale-[1.03] transition-transform duration-300">
+      {% else %}
+        <div class="w-full h-full flex flex-col items-center justify-center bd-secondary-text gap-2 p-4">
+          <span class="material-symbols-outlined text-[42px]" aria-hidden="true">inventory_2</span>
+          <span class="text-[12px] font-medium">{{ product.category.name }}</span>
+        </div>
+      {% endif %}
+    </a>
+
+    {% if product.badge_label %}
+      <span class="absolute top-3 left-3 px-2.5 py-1 rounded-full text-[11px] font-bold
+        {% if product.badge_kind == 'discount' %}bd-badge-discount
+        {% elif product.badge_kind == 'new' %}bd-badge-new
+        {% else %}bd-badge-bestseller{% endif %}">
+        {{ product.badge_label }}
+      </span>
     {% endif %}
 
-    {% if product.available_stock_count > 0 %}
-      <span class="absolute top-3 left-3 px-2.5 py-0.5 rounded-full bg-success-container text-on-success-container font-label text-label-sm">In Stock</span>
-    {% else %}
-      <span class="absolute top-3 left-3 px-2.5 py-0.5 rounded-full bg-light-error-container dark:bg-dark-error-container text-light-on-error-container dark:text-dark-on-error-container font-label text-label-sm">Sold Out</span>
-    {% endif %}
+    <form action="{% url 'orders:wishlist_toggle' product.id %}" method="post" class="absolute top-3 right-3">
+      {% csrf_token %}
+      <button type="submit" aria-label="Save {{ product.title }} to wishlist" class="w-8 h-8 rounded-full flex items-center justify-center border bd-border bg-[#201A2B]/80 text-[#F4EFFF] hover:text-[#C8ADFF] transition-colors backdrop-blur-sm">
+        <span class="material-symbols-outlined text-[17px]" aria-hidden="true">favorite</span>
+      </button>
+    </form>
+  </div>
 
-    <div class="absolute top-3 right-3 flex flex-col gap-1 items-end">
-      {% if product.is_student %}
-        <span class="px-2 py-0.5 rounded-full bg-light-surface-variant dark:bg-dark-surface-variant text-light-on-surface-variant dark:text-dark-on-surface-variant font-label text-label-sm">Student</span>
-      {% endif %}
-      {% if product.is_secondhand %}
-        <span class="px-2 py-0.5 rounded-full bg-light-tertiary-container text-light-on-tertiary-container font-label text-label-sm">2nd Hand</span>
-      {% endif %}
-    </div>
-  </a>
-
-  <div class="p-gutter-md flex-1 flex flex-col justify-between gap-gutter-md">
-    <div class="flex flex-col gap-1">
-      <span class="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant truncate">
+  <!-- Card body -->
+  <div class="p-4 flex-1 flex flex-col justify-between gap-3">
+    <div class="flex flex-col gap-1.5">
+      <span class="text-[12px] font-medium bd-secondary-text truncate">
         {{ product.category.name }} · {{ product.seller.store_name }}
       </span>
-      <a href="{% url 'catalog:product_detail' product.slug %}" class="font-headline text-title-md text-light-on-surface dark:text-dark-on-surface hover:text-light-primary dark:hover:text-dark-primary line-clamp-1">
+      <a href="{% url 'catalog:product_detail' product.slug %}" class="text-[15px] font-bold leading-snug line-clamp-1 hover:underline" style="color: var(--bd-text);">
         {{ product.title }}
       </a>
-      <div class="flex items-center gap-1 text-light-secondary dark:text-dark-secondary">
-        <span class="material-symbols-outlined text-[16px]" aria-hidden="true">star</span>
-        <span class="font-label text-label-sm text-light-on-surface dark:text-dark-on-surface tabular-nums">
-          {{ product.rating_avg }} ({{ product.review_count }})
-        </span>
+      <div class="flex items-center justify-between gap-2 pt-0.5">
+        <div class="flex items-center gap-1 text-[12px]">
+          <span class="material-symbols-outlined text-[16px] bd-star" style="font-variation-settings: 'FILL' 1;" aria-hidden="true">star</span>
+          <span class="font-semibold tabular-nums" style="color: var(--bd-text);">{{ product.rating_avg }}</span>
+          <span class="bd-secondary-text tabular-nums">({{ product.review_count }})</span>
+        </div>
+        {% if product.stock_state == 'in_stock' %}
+          <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bd-stock-in">In stock</span>
+        {% elif product.stock_state == 'low_stock' %}
+          <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bd-stock-low">Low stock</span>
+        {% else %}
+          <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bd-stock-low">Sold out</span>
+        {% endif %}
       </div>
     </div>
 
-    <div class="flex items-center justify-between gap-2 pt-gutter-sm border-t border-light-outline-variant/40 dark:border-dark-outline-variant/40">
+    <div class="flex items-center justify-between gap-2 pt-2 border-t bd-border">
       <div class="flex flex-col">
-        <span class="font-headline text-title-lg text-light-on-surface dark:text-dark-on-surface tabular-nums">{{ product.effective_price|bdt }}</span>
+        <span class="text-[18px] font-extrabold tabular-nums" style="color: var(--bd-text);">{{ product.effective_price|bdt }}</span>
         {% if product.previous_higher_price %}
-          <span class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant line-through tabular-nums">{{ product.previous_higher_price|bdt }}</span>
+          <span class="text-[12px] bd-secondary-text line-through tabular-nums">{{ product.previous_higher_price|bdt }}</span>
         {% endif %}
       </div>
       <div class="flex items-center gap-1.5">
         <form action="{% url 'orders:compare_toggle' product.id %}" method="post">
           {% csrf_token %}
-          <button type="submit" title="Compare product" aria-label="Compare {{ product.title }}" class="p-2 rounded border border-light-outline-variant dark:border-dark-outline-variant hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container transition-colors">
+          <button type="submit" title="Compare product" aria-label="Compare {{ product.title }}" class="w-9 h-9 rounded-xl border bd-border inline-flex items-center justify-center hover:border-[#7548E4] transition-colors" style="color: var(--bd-text);">
             <span class="material-symbols-outlined text-[18px]" aria-hidden="true">compare_arrows</span>
           </button>
         </form>
@@ -60,10 +73,10 @@
           <form action="{% url 'orders:cart_add' product.id %}" method="post">
             {% csrf_token %}
             <input type="hidden" name="quantity" value="1">
-            <button type="submit" class="px-3 py-2 rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-md hover:bg-light-primary-container transition-colors">Add to Cart</button>
+            <button type="submit" class="h-9 px-3.5 rounded-xl bd-primary-btn text-[13px] font-semibold whitespace-nowrap transition-colors">Add to Cart</button>
           </form>
         {% else %}
-          <span class="px-3 py-2 rounded bg-light-surface-container dark:bg-dark-surface-container text-light-on-surface-variant dark:text-dark-on-surface-variant font-label text-label-md">Unavailable</span>
+          <span class="h-9 px-3 rounded-xl border bd-border bd-secondary-text text-[12px] font-semibold inline-flex items-center">Sold out</span>
         {% endif %}
       </div>
     </div>
