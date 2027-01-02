@@ -1,0 +1,26 @@
+<aside class="sc-sidebar" aria-label="Seller Center">
+  <div class="sc-sidebar-brand px-1.5 pb-2.5 border-b" style="border-color: var(--sc-line);">
+    <b class="block text-[15px]" style="color: var(--sc-ink);">Seller Center</b>
+    <span class="sc-mute text-[13px] truncate block">{{ seller.store_name }}</span>
+  </div>
+  <a href="{% url 'analytics:seller_dashboard' %}" class="sc-nav-link" {% if seller_nav == 'dashboard' %}aria-current="page"{% endif %}>
+    <span class="material-symbols-outlined text-[19px]" aria-hidden="true">grid_view</span>
+    <span>Dashboard</span>
+  </a>
+  <a href="{% url 'analytics:seller_inventory' %}" class="sc-nav-link" {% if seller_nav == 'inventory' %}aria-current="page"{% endif %}>
+    <span class="material-symbols-outlined text-[19px]" aria-hidden="true">inventory_2</span>
+    <span>Inventory</span>
+  </a>
+  <a href="{% url 'orders:seller_order_list' %}" class="sc-nav-link" {% if seller_nav == 'orders' %}aria-current="page"{% endif %}>
+    <span class="material-symbols-outlined text-[19px]" aria-hidden="true">local_shipping</span>
+    <span>Orders</span>
+  </a>
+  <a href="{% url 'messaging:inbox' %}" class="sc-nav-link" {% if seller_nav == 'messages' %}aria-current="page"{% endif %}>
+    <span class="material-symbols-outlined text-[19px]" aria-hidden="true">chat_bubble</span>
+    <span>Messages</span>
+  </a>
+  <a href="{% url 'catalog:home' %}" class="sc-nav-link">
+    <span class="material-symbols-outlined text-[19px]" aria-hidden="true">arrow_back</span>
+    <span>Back to storefront</span>
+  </a>
+</aside>

@@ -4,6 +4,7 @@ from decimal import Decimal, InvalidOperation
 
 from django.contrib import messages
 from django.core.exceptions import ValidationError
+from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_POST
@@ -12,11 +13,11 @@ from apps.accounts.models import Role, SellerProfile, StudentProfile, UserRole
 from apps.accounts.permissions import require_admin, require_approved_seller
 from apps.analytics.services import (
     build_admin_dashboard_data,
-    build_seller_dashboard_data,
-    build_seller_inventory_data,
+    build_seller_dashboard_payload,
+    build_seller_inventory_payload,
 )
 from apps.catalog.models import Product
-from apps.catalog.services import sync_student_listings_on_expiry
+from apps.catalog.services import get_or_create_default_inventory, sync_student_listings_on_expiry
 from apps.core.models import AuditLog, PlatformSetting
 from apps.core.security import record_audit_log
 from apps.messaging.models import Notification
@@ -26,29 +27,105 @@ from apps.orders.services import cancel_seller_suborder
 
 @require_approved_seller
 def seller_dashboard_view(request):
-    """Seller analytics dashboard with real KPIs, charts, and Seller Trust Card."""
-    period = request.GET.get("period", "daily")
-    if period not in {"daily", "weekly", "monthly"}:
-        period = "daily"
+    """Seller Center Dashboard page shell (hydrates via JSON endpoint)."""
     seller = request.user.seller_profile
-    data = build_seller_dashboard_data(seller, period=period)
+    initial_range = request.GET.get("range", "30d")
+    if initial_range not in {"7d", "30d", "90d", "12m"}:
+        initial_range = "30d"
     return render(
         request,
         "analytics/seller_dashboard.html",
-        {"seller": seller, "data": data, "active_nav": "seller"},
+        {
+            "seller": seller,
+            "initial_range": initial_range,
+            "seller_nav": "dashboard",
+            "active_nav": "seller",
+        },
     )
 
 
 @require_approved_seller
-def seller_inventory_view(request):
-    """Visual Inventory Management page with stock-health donut, bar chart, and alerts."""
+def seller_dashboard_data_api(request):
+    """JSON API for Seller Center Dashboard scoped strictly to signed-in seller."""
     seller = request.user.seller_profile
-    data = build_seller_inventory_data(seller)
+    range_key = request.GET.get("range", "30d")
+    granularity = request.GET.get("granularity")
+    payload = build_seller_dashboard_payload(seller, range_key=range_key, granularity=granularity)
+    return JsonResponse(payload)
+
+
+@require_approved_seller
+def seller_inventory_view(request):
+    """Seller Center Inventory page shell (hydrates via JSON endpoint)."""
+    seller = request.user.seller_profile
+    initial_filter = (request.GET.get("filter") or "").strip().lower()
+    if initial_filter not in {"", "low", "out", "slow"}:
+        initial_filter = ""
     return render(
         request,
         "analytics/seller_inventory.html",
-        {"seller": seller, "data": data, "active_nav": "seller"},
+        {
+            "seller": seller,
+            "initial_filter": initial_filter,
+            "seller_nav": "inventory",
+            "active_nav": "seller",
+        },
     )
+
+
+@require_approved_seller
+def seller_inventory_data_api(request):
+    """JSON API for Seller Center Inventory with global filter, search, and pagination."""
+    seller = request.user.seller_profile
+    stock_filter = request.GET.get("filter", "")
+    query = request.GET.get("q", "")
+    try:
+        page_num = max(1, int(request.GET.get("page", 1)))
+    except ValueError:
+        page_num = 1
+    payload = build_seller_inventory_payload(
+        seller,
+        stock_filter=stock_filter,
+        query=query,
+        page_num=page_num,
+        per_page=10,
+    )
+    return JsonResponse(payload)
+
+
+@require_approved_seller
+@require_POST
+def seller_inventory_update_stock_api(request, product_id: int):
+    """Inline stock update endpoint scoped to signed-in seller; respects reserved stock."""
+    seller = request.user.seller_profile
+    product = get_object_or_404(Product, id=product_id)
+    if product.seller_id != seller.id:
+        return JsonResponse({"error": "You can only update your own products."}, status=403)
+    try:
+        new_stock = int(request.POST.get("stock", ""))
+        if new_stock < 0:
+            raise ValueError("negative")
+    except ValueError:
+        return JsonResponse({"error": "Stock must be a non-negative integer."}, status=400)
+
+    inv = get_or_create_default_inventory(product)
+    if new_stock < inv.reserved_stock:
+        return JsonResponse(
+            {"error": f"Stock cannot be below reserved units ({inv.reserved_stock})."},
+            status=400,
+        )
+    old_stock = inv.stock
+    inv.stock = new_stock
+    inv.save(update_fields=["stock", "updated_at"])
+    record_audit_log(
+        actor=request.user,
+        action="inventory.stock_updated",
+        target_type="Product",
+        target_id=product.id,
+        metadata={"old_stock": old_stock, "new_stock": new_stock},
+        request=request,
+    )
+    return JsonResponse({"ok": True, "product_id": product.id, "stock": inv.available_stock})
 
 
 @require_admin

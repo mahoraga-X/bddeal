@@ -227,6 +227,7 @@ class SellerOrder(TimeStampedModel):
         ordering = ["-created_at"]
         indexes = [
             models.Index(fields=["seller", "status"]),
+            models.Index(fields=["seller", "created_at"]),
         ]
 
     def __str__(self) -> str:
@@ -513,6 +514,7 @@ class RefundRequest(TimeStampedModel):
         blank=True,
         related_name="reviewed_refunds",
     )
+    refunded_at = models.DateTimeField(null=True, blank=True, db_index=True)
     admin_note = models.TextField(blank=True)
 
     class Meta:

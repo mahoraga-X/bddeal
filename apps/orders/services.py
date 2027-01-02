@@ -613,6 +613,7 @@ def process_payment_webhook(
                     requested_amount=sub.net_payable_amount,
                     approved_amount=sub.net_payable_amount,
                     status=RefundRequest.Status.REFUNDED,
+                    refunded_at=now,
                 )
             Notification.objects.create(
                 user=order.buyer,
@@ -782,6 +783,7 @@ def cancel_seller_suborder(sub_order: SellerOrder, actor, reason: str = "Cancell
             approved_amount=refund_amount,
             status=RefundRequest.Status.REFUNDED,
             reviewed_by=actor,
+            refunded_at=timezone.now(),
         )
         all_cancelled = not order.seller_orders.exclude(
             status=SellerOrder.Status.CANCELLED

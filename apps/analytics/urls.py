@@ -8,7 +8,14 @@ app_name = "analytics"
 
 urlpatterns = [
     path("seller/dashboard/", views.seller_dashboard_view, name="seller_dashboard"),
+    path("seller/dashboard/data/", views.seller_dashboard_data_api, name="seller_dashboard_data"),
     path("seller/inventory/", views.seller_inventory_view, name="seller_inventory"),
+    path("seller/inventory/data/", views.seller_inventory_data_api, name="seller_inventory_data"),
+    path(
+        "seller/inventory/<int:product_id>/stock/",
+        views.seller_inventory_update_stock_api,
+        name="seller_inventory_update_stock",
+    ),
     path("admin-panel/", views.admin_dashboard_view, name="admin_dashboard"),
     path(
         "admin-panel/sellers/<int:seller_id>/status/",

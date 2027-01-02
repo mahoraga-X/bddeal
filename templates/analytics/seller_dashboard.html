@@ -1,167 +1,116 @@
 {% extends "base.html" %}
-{% load bdeal_extras %}
+{% load static %}
 {% block title %}Seller Dashboard — BDeal{% endblock %}
 
 {% block content %}
-<div class="flex flex-col gap-gutter-xl">
-  <div class="flex flex-wrap items-center justify-between gap-4">
-    <div>
-      <h1 class="font-headline text-headline-lg">Seller Dashboard · {{ seller.store_name }}</h1>
-      <p class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">Live metrics computed directly from your store's database records.</p>
+<div class="sc-wrap" id="sc-dashboard-app" data-api-url="{% url 'analytics:seller_dashboard_data' %}" data-initial-range="{{ initial_range }}">
+  {% include "analytics/_seller_sidebar.html" %}
+
+  <div class="min-w-0 flex flex-col gap-4">
+    <!-- Row 1: Title, Date Range, Manage Inventory -->
+    <div class="flex flex-wrap items-end justify-between gap-3">
+      <div>
+        <h1 class="text-[32px] font-extrabold tracking-tight leading-tight" style="color: var(--sc-ink);">Seller dashboard</h1>
+        <p class="sc-mute text-[14px]">Sales, earnings, orders and stock for {{ seller.store_name }}.</p>
+      </div>
+      <div class="flex flex-wrap items-center gap-2.5">
+        <div class="sc-seg" role="group" aria-label="Date range">
+          <button type="button" data-sc-range="7d" aria-pressed="{% if initial_range == '7d' %}true{% else %}false{% endif %}">7D</button>
+          <button type="button" data-sc-range="30d" aria-pressed="{% if initial_range == '30d' %}true{% else %}false{% endif %}">30D</button>
+          <button type="button" data-sc-range="90d" aria-pressed="{% if initial_range == '90d' %}true{% else %}false{% endif %}">90D</button>
+          <button type="button" data-sc-range="12m" aria-pressed="{% if initial_range == '12m' %}true{% else %}false{% endif %}">12M</button>
+        </div>
+        <a href="{% url 'analytics:seller_inventory' %}" class="sc-primary-btn">
+          <span>Manage inventory</span>
+          <span class="material-symbols-outlined text-[16px]" aria-hidden="true">arrow_forward</span>
+        </a>
+      </div>
     </div>
-    <div class="flex flex-wrap gap-2">
-      <a href="{% url 'catalog:seller_product_list' %}" class="px-4 py-2 rounded border border-light-outline-variant dark:border-dark-outline-variant font-label text-label-md">Products</a>
-      <a href="{% url 'analytics:seller_inventory' %}" class="px-4 py-2 rounded border border-light-outline-variant dark:border-dark-outline-variant font-label text-label-md">Inventory Visuals</a>
-      <a href="{% url 'orders:seller_order_list' %}" class="px-4 py-2 rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-md">Manage Orders</a>
+
+    <!-- Error state with Retry -->
+    <div id="sc-error" hidden class="sc-card flex items-center justify-between gap-3" style="border-color: var(--sc-crit);">
+      <span data-sc-err-msg class="text-[14px]">Unable to load dashboard data.</span>
+      <button type="button" id="sc-retry" class="sc-chip">Retry</button>
+    </div>
+
+    <!-- Row 2: KPI Cards (3 each) -->
+    <div class="sc-grid" id="sc-kpis">
+      <div class="sc-card sc-c3"><div class="sc-skeleton"></div></div>
+      <div class="sc-card sc-c3"><div class="sc-skeleton"></div></div>
+      <div class="sc-card sc-c3"><div class="sc-skeleton"></div></div>
+      <div class="sc-card sc-c3"><div class="sc-skeleton"></div></div>
+    </div>
+
+    <!-- Row 3: Action Chips -->
+    <div class="flex flex-wrap gap-2.5" id="sc-chips"></div>
+
+    <!-- Row 4: Sales Trend (8) + Waterfall (4) -->
+    <div class="sc-grid">
+      <section class="sc-card sc-c8">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="text-[17px] font-bold">Sales trend</h2>
+          <div class="sc-seg" role="group" aria-label="Chart granularity">
+            <button type="button" data-sc-gran="daily" aria-pressed="true">Daily</button>
+            <button type="button" data-sc-gran="weekly" aria-pressed="false">Weekly</button>
+            <button type="button" data-sc-gran="monthly" aria-pressed="false" disabled title="Available for 90D or 12M">Monthly</button>
+          </div>
+        </div>
+        <div id="sc-trend" class="mt-3"><div class="sc-skeleton h-44"></div></div>
+        <div class="flex flex-wrap gap-4 mt-2 text-[12px] sc-mute">
+          <span class="inline-flex items-center"><i class="sc-dot" style="background: var(--sc-s1);"></i>Gross sales</span>
+          <span class="inline-flex items-center"><i class="sc-dot" style="background: var(--sc-s2);"></i>Net earnings</span>
+        </div>
+        <div id="sc-trend-table"></div>
+      </section>
+
+      <section class="sc-card sc-c4">
+        <h2 class="text-[17px] font-bold">Where your money goes</h2>
+        <p class="sc-mute text-[12px] mt-0.5">Net earnings is not profit (product cost is not tracked).</p>
+        <div id="sc-waterfall" class="mt-2"><div class="sc-skeleton h-32"></div></div>
+      </section>
+
+      <!-- Row 5: Donuts (4 each) -->
+      <section class="sc-card sc-c4">
+        <h2 class="text-[17px] font-bold">Sales by category</h2>
+        <div id="sc-cat-donut"><div class="sc-skeleton h-28 mt-3"></div></div>
+      </section>
+
+      <section class="sc-card sc-c4">
+        <h2 class="text-[17px] font-bold">Order status</h2>
+        <div id="sc-status-donut"><div class="sc-skeleton h-28 mt-3"></div></div>
+      </section>
+
+      <section class="sc-card sc-c4">
+        <h2 class="text-[17px] font-bold">Stock health</h2>
+        <div id="sc-health-donut"><div class="sc-skeleton h-28 mt-3"></div></div>
+      </section>
+
+      <!-- Row 6: Top 5 Products (6) + Restock Soon (6) -->
+      <section class="sc-card sc-c6">
+        <h2 class="text-[17px] font-bold">Top products by sales</h2>
+        <div id="sc-top-products" class="mt-2"><div class="sc-skeleton h-28"></div></div>
+      </section>
+
+      <section class="sc-card sc-c6">
+        <h2 class="text-[17px] font-bold">Restock soon</h2>
+        <div id="sc-restock-soon" class="overflow-x-auto mt-2"><div class="sc-skeleton h-28"></div></div>
+      </section>
+
+      <!-- Row 7: Recent Orders (12) -->
+      <section class="sc-card sc-c12">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="text-[17px] font-bold">Recent orders</h2>
+          <a href="{% url 'orders:seller_order_list' %}" class="sc-chip">View orders</a>
+        </div>
+        <div id="sc-recent-orders" class="overflow-x-auto mt-2"><div class="sc-skeleton h-24"></div></div>
+      </section>
     </div>
   </div>
-
-  <!-- Summary Cards -->
-  <section class="grid grid-cols-2 lg:grid-cols-6 gap-gutter-md">
-    <div class="rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant/60 dark:border-dark-outline-variant/60 p-4">
-      <span class="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Total Sales</span>
-      <p class="font-headline text-title-lg tabular-nums mt-1">{{ data.kpis.total_sales|bdt }}</p>
-    </div>
-    <div class="rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant/60 dark:border-dark-outline-variant/60 p-4">
-      <span class="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Net Revenue</span>
-      <p class="font-headline text-title-lg text-light-primary dark:text-dark-primary tabular-nums mt-1">{{ data.kpis.revenue|bdt }}</p>
-    </div>
-    <div class="rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant/60 dark:border-dark-outline-variant/60 p-4">
-      <span class="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Order Count</span>
-      <p class="font-headline text-title-lg tabular-nums mt-1">{{ data.kpis.order_count }}</p>
-    </div>
-    <div class="rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant/60 dark:border-dark-outline-variant/60 p-4">
-      <span class="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Pending Orders</span>
-      <p class="font-headline text-title-lg text-warning tabular-nums mt-1">{{ data.kpis.pending_orders }}</p>
-    </div>
-    <div class="rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant/60 dark:border-dark-outline-variant/60 p-4">
-      <span class="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Products</span>
-      <p class="font-headline text-title-lg tabular-nums mt-1">{{ data.kpis.product_count }}</p>
-    </div>
-    <div class="rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant/60 dark:border-dark-outline-variant/60 p-4">
-      <span class="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Low-Stock Items</span>
-      <p class="font-headline text-title-lg text-light-error dark:text-dark-error tabular-nums mt-1">{{ data.kpis.low_stock_count }}</p>
-    </div>
-  </section>
-
-  <!-- Seller Trust Card -->
-  <section class="rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant/60 dark:border-dark-outline-variant/60 p-gutter-lg flex flex-wrap items-center justify-between gap-4">
-    <div>
-      <h2 class="font-headline text-headline-sm">Seller Trust Card</h2>
-      <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Calculated from real message replies and fulfillment timestamps.</p>
-    </div>
-    {% if data.trust_card.enough_data %}
-      <div class="flex flex-wrap gap-6">
-        <div><span class="text-body-sm block opacity-80">Response Time</span><strong class="font-headline text-title-lg tabular-nums">{{ data.trust_card.avg_response_hours }}h</strong></div>
-        <div><span class="text-body-sm block opacity-80">On-Time Shipping</span><strong class="font-headline text-title-lg text-success tabular-nums">{{ data.trust_card.on_time_rate }}%</strong></div>
-        <div><span class="text-body-sm block opacity-80">Cancellation Rate</span><strong class="font-headline text-title-lg tabular-nums">{{ data.trust_card.cancellation_rate }}%</strong></div>
-      </div>
-    {% else %}
-      <span class="px-4 py-2 rounded-full bg-light-surface-container-low dark:bg-dark-surface-container font-label text-label-md">Not enough data ({{ data.trust_card.order_count }}/5 tracked orders)</span>
-    {% endif %}
-  </section>
-
-  <!-- Trend Chart + Best-Selling Products Bar Chart -->
-  <section class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg">
-    <div class="lg:col-span-7 rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant/60 dark:border-dark-outline-variant/60 p-gutter-lg flex flex-col gap-4">
-      <div class="flex flex-wrap items-center justify-between gap-2">
-        <h2 class="font-headline text-headline-sm">Sales &amp; Revenue Trend</h2>
-        <div class="flex gap-1">
-          <a href="?period=daily" class="px-3 py-1 rounded text-label-sm {% if data.period == 'daily' %}bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary{% else %}border border-light-outline-variant dark:border-dark-outline-variant{% endif %}">Daily</a>
-          <a href="?period=weekly" class="px-3 py-1 rounded text-label-sm {% if data.period == 'weekly' %}bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary{% else %}border border-light-outline-variant dark:border-dark-outline-variant{% endif %}">Weekly</a>
-          <a href="?period=monthly" class="px-3 py-1 rounded text-label-sm {% if data.period == 'monthly' %}bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary{% else %}border border-light-outline-variant dark:border-dark-outline-variant{% endif %}">Monthly</a>
-        </div>
-      </div>
-      {% if data.trend_points %}
-        <svg viewBox="0 0 460 150" class="w-full h-44 bg-light-surface-container-low dark:bg-dark-surface-container rounded p-2" role="img" aria-label="Sales and revenue trend line chart">
-          <polyline fill="none" stroke="currentColor" stroke-width="3" class="text-light-primary dark:text-dark-primary" points="{{ data.trend_polyline }}" />
-          {% for pt in data.trend_points %}
-            <circle cx="{{ pt.x }}" cy="{{ pt.y }}" r="4.5" class="fill-light-secondary dark:fill-dark-secondary">
-              <title>{{ pt.label }}: {{ pt.value|bdt }}</title>
-            </circle>
-          {% endfor %}
-        </svg>
-        <div class="flex flex-wrap gap-3 text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">
-          {% for pt in data.trend_points %}
-            <span>{{ pt.label }}: <strong>{{ pt.value|bdt }}</strong></span>
-          {% endfor %}
-        </div>
-      {% else %}
-        <p class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant py-8 text-center">No confirmed sales yet for this period.</p>
-      {% endif %}
-    </div>
-
-    <div class="lg:col-span-5 rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant/60 dark:border-dark-outline-variant/60 p-gutter-lg flex flex-col gap-4">
-      <h2 class="font-headline text-headline-sm">Best-Selling Products</h2>
-      {% if data.best_sellers %}
-        <div class="flex flex-col gap-3">
-          {% for b in data.best_sellers %}
-            <div class="flex flex-col gap-1">
-              <div class="flex justify-between text-body-sm">
-                <span class="font-label truncate pr-2">{{ b.title }}</span>
-                <span class="tabular-nums shrink-0">{{ b.qty }} sold · {{ b.revenue|bdt }}</span>
-              </div>
-              <div class="w-full h-3 rounded-full bg-light-surface-container-low dark:bg-dark-surface-container overflow-hidden">
-                <div class="h-full rounded-full bg-light-primary dark:bg-dark-primary" style="width: {{ b.pct }}%"></div>
-              </div>
-            </div>
-          {% endfor %}
-        </div>
-      {% else %}
-        <p class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant py-8 text-center">No product sales recorded yet.</p>
-      {% endif %}
-    </div>
-  </section>
-
-  <!-- Order Status Donut + Sales by Category Donut -->
-  <section class="grid grid-cols-1 md:grid-cols-2 gap-gutter-lg">
-    <div class="rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant/60 dark:border-dark-outline-variant/60 p-gutter-lg flex flex-col gap-4">
-      <h2 class="font-headline text-headline-sm">Order Status Breakdown</h2>
-      {% if data.status_donut %}
-        <div class="flex flex-wrap items-center gap-6">
-          <svg viewBox="0 0 100 100" class="w-36 h-36 shrink-0" role="img" aria-label="Order status donut chart">
-            <circle cx="50" cy="50" r="40" fill="transparent" stroke="currentColor" stroke-width="14" class="text-light-surface-container dark:text-dark-surface-container" />
-            {% for seg in data.status_donut %}
-              <circle cx="50" cy="50" r="40" fill="transparent" stroke="{{ seg.color }}" stroke-width="14" stroke-dasharray="{{ seg.dash }}" stroke-dashoffset="{{ seg.offset }}" transform="rotate(-90 50 50)" />
-            {% endfor %}
-          </svg>
-          <ul class="flex flex-col gap-1.5 text-body-sm">
-            {% for seg in data.status_donut %}
-              <li class="flex items-center gap-2">
-                <span class="w-3 h-3 rounded-sm inline-block" style="background-color: {{ seg.color }}"></span>
-                <span>{{ seg.label }}: <strong>{{ seg.display_value }}</strong> ({{ seg.pct }}%)</span>
-              </li>
-            {% endfor %}
-          </ul>
-        </div>
-      {% else %}
-        <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">No orders yet.</p>
-      {% endif %}
-    </div>
-
-    <div class="rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant/60 dark:border-dark-outline-variant/60 p-gutter-lg flex flex-col gap-4">
-      <h2 class="font-headline text-headline-sm">Sales by Category</h2>
-      {% if data.category_donut %}
-        <div class="flex flex-wrap items-center gap-6">
-          <svg viewBox="0 0 100 100" class="w-36 h-36 shrink-0" role="img" aria-label="Sales by category donut chart">
-            <circle cx="50" cy="50" r="40" fill="transparent" stroke="currentColor" stroke-width="14" class="text-light-surface-container dark:text-dark-surface-container" />
-            {% for seg in data.category_donut %}
-              <circle cx="50" cy="50" r="40" fill="transparent" stroke="{{ seg.color }}" stroke-width="14" stroke-dasharray="{{ seg.dash }}" stroke-dashoffset="{{ seg.offset }}" transform="rotate(-90 50 50)" />
-            {% endfor %}
-          </svg>
-          <ul class="flex flex-col gap-1.5 text-body-sm">
-            {% for seg in data.category_donut %}
-              <li class="flex items-center gap-2">
-                <span class="w-3 h-3 rounded-sm inline-block" style="background-color: {{ seg.color }}"></span>
-                <span>{{ seg.label }}: <strong>{{ seg.display_value }}</strong> ({{ seg.pct }}%)</span>
-              </li>
-            {% endfor %}
-          </ul>
-        </div>
-      {% else %}
-        <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">No category sales yet.</p>
-      {% endif %}
-    </div>
-  </section>
 </div>
+
+<a href="{% url 'assistant:chat' %}" aria-label="Help & AI Assistant" title="Help & AI Assistant" class="fixed bottom-20 md:bottom-6 right-5 z-40 w-10 h-10 rounded-full border bd-card shadow-lg inline-flex items-center justify-center text-[16px] font-bold">?</a>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="{% static 'js/seller_center.js' %}" defer></script>
 {% endblock %}
